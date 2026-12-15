@@ -1,0 +1,13 @@
+{
+  "name": "trekking-flow-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Core offline geo engine, binary LoRa/BLE packet codec, QR identity pack, and 16-member simulator for Trekking Flow",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "demo": "node simulator/server.js",
+    "sim": "node simulator/cli-sim.js",
+    "build:sim": "node tools/build-simulator-bundle.mjs"
+  }
+}

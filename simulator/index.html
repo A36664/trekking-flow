@@ -1,0 +1,1424 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trekking Flow · Bộ Giả Lập Sống 16 Thành Viên (Core Engine)</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0F172A;color:#E2E8F0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:13px}
+header{padding:12px 20px;background:#111827;border-bottom:1px solid #1E293B;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+header h1{margin:0;font-size:15px;font-weight:700}
+.layout{display:grid;grid-template-columns:360px 360px 1fr;gap:16px;padding:16px;max-width:1280px;margin:0 auto}
+@media(max-width:1050px){.layout{grid-template-columns:1fr}}
+.panel{background:#111827;border:1px solid #1E293B;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.panel h2{margin:0;font-size:13px;text-transform:uppercase;letter-spacing:.4px;color:#94A3B8}
+.btn-row{display:flex;flex-wrap:wrap;gap:6px}
+button{border:1px solid #334155;background:#1E293B;color:#F8FAFC;border-radius:8px;padding:7px 10px;font-size:12px;font-weight:600;cursor:pointer}
+button:hover{background:#334155}
+button.pri{background:#2563EB;border-color:#2563EB}
+button.warn{background:#D97706;border-color:#D97706}
+button.err{background:#DC2626;border-color:#DC2626}
+button.ok{background:#059669;border-color:#059669}
+select{background:#0B111A;color:#F8FAFC;border:1px solid #334155;border-radius:8px;padding:7px 10px;font-size:12px;width:100%}
+.phone{width:340px;height:690px;border-radius:26px;border:5px solid #334155;background:#0B111A;overflow:hidden;display:flex;flex-direction:column;margin:0 auto}
+.top-bar{padding:8px 10px;background:#131C2B;border-bottom:1px solid #263348;display:flex;justify-content:space-between;align-items:center}
+.chain-box{padding:14px 8px 6px;background:#131C2B;border-bottom:1px solid #263348}
+.chain{display:flex;align-items:center;gap:0}
+.c-dot{width:14px;height:14px;border-radius:4px;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;color:#fff;background:#475569;flex:none}
+.c-dot.lead{background:#EA580C;width:18px;height:18px}
+.c-dot.me{background:#2563EB;width:18px;height:18px;outline:2px solid #fff}
+.c-dot.warn{background:#D97706;width:18px;height:18px}
+.c-dot.sos{background:#DC2626;width:18px;height:18px}
+.c-dot.sweep{background:#059669;width:18px;height:18px}
+.c-link{flex:1;height:3px;background:#334155;position:relative;min-width:2px}
+.c-link.gap{flex:3;height:4px;background:#F59E0B}
+.c-link.gap span{position:absolute;top:-12px;left:50%;transform:translateX(-50%);font-size:9px;color:#F59E0B;font-weight:700;white-space:nowrap}
+.svg-wrap{flex:1;position:relative;background:#0F172A}
+svg{width:100%;height:100%;display:block}
+.sheet{padding:10px;background:#131C2B;border-top:1px solid #263348;display:flex;flex-direction:column;gap:6px}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.stat-card{background:#0B111A;border:1px solid #263348;border-radius:8px;padding:6px 8px}
+.m{color:#94A3B8;font-size:11px}
+.pill{padding:5px 8px;border-radius:6px;font-size:11px;font-weight:700}
+.pill-warn{background:rgba(245,158,11,.15);color:#FBBF24;border:1px solid rgba(245,158,11,.4)}
+.pill-err{background:rgba(220,38,38,.22);color:#FCA5A5;border:1px solid rgba(239,68,68,.55)}
+.pill-ok{background:rgba(16,185,129,.15);color:#34D399;border:1px solid rgba(16,185,129,.35)}
+.log{background:#0B111A;border:1px solid #1E293B;border-radius:8px;padding:8px;font-family:ui-monospace,monospace;font-size:11px;max-height:220px;overflow:auto;line-height:1.45}
+.list-tbl{max-height:330px;overflow:auto;display:flex;flex-direction:column;gap:5px}
+.m-item{display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border-radius:7px;background:#0B111A;border:1px solid #1E293B;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Trekking Flow · Bộ Giả Lập Sống (Chạy trực tiếp trên Core Geo Engine &amp; Binary Codec)</h1>
+    <div class="m" id="trackMeta">Đang tải file GPX...</div>
+  </div>
+  <div class="m" id="qrMeta">Đang tạo QR Pack...</div>
+</header>
+
+<div class="layout">
+  <!-- CỘT 1: ĐIỀU KHIỂN KỊCH BẢN & PACKET LOG -->
+  <div class="panel">
+    <h2>1. Điều khiển mô phỏng</h2>
+    <div class="btn-row">
+      <button class="pri" id="btnPlay">Chạy tự động</button>
+      <button id="btnStep10">+10 giây</button>
+      <button id="btnStep60">+1 phút</button>
+      <button id="btnReset">Reset</button>
+    </div>
+
+    <h2>2. Giả lập sự cố trong rừng</h2>
+    <div class="btn-row">
+      <button class="warn" id="btnStop12">#12 Lan dừng lại</button>
+      <button class="warn" id="btnDrift12">#12 Lan lạc 90m</button>
+      <button class="err" id="btnSos12">#12 Lan phát SOS</button>
+      <button class="ok" id="btnGoing">Người gần nhất bấm Đang tới</button>
+      <button id="btnClear">Khôi phục bình thường</button>
+    </div>
+
+    <h2>3. Góc nhìn máy đang xem</h2>
+    <select id="viewerSel">
+      <option value="1">Leader · #1 Hùng</option>
+      <option value="8" selected>Thành viên · #8 Tuấn</option>
+      <option value="11">Thành viên · #11 Nam</option>
+      <option value="12">Nạn nhân · #12 Lan</option>
+      <option value="13">Thành viên · #13 Phúc</option>
+      <option value="16">Chốt đoàn · #16 Đạt</option>
+    </select>
+
+    <h2>4. Gói tin nhị phân vừa truyền (20B / 24B)</h2>
+    <div class="log" id="packetLog">Chưa có gói SOS... (Mỗi nhịp vị trí tốn đúng 20 bytes/người)</div>
+
+    <h2>5. Cảnh báo phát hiện tự động</h2>
+    <div class="log" id="anomalyLog">Đội hình bình thường</div>
+  </div>
+
+  <!-- CỘT 2: MÀN HÌNH ĐIỆN THOẠI OFFLINE LIVE -->
+  <div>
+    <div class="phone">
+      <div class="top-bar">
+        <div>
+          <div style="font-weight:800;font-size:13px" id="pTitle">Tà Năng · 16/16 kết nối</div>
+          <div class="m" id="pSub">Dài 0m · t=0s</div>
+        </div>
+        <span class="pill pill-ok" id="pBadge">20B/gói</span>
+      </div>
+
+      <div class="chain-box">
+        <div class="chain" id="chainEl"></div>
+        <div style="display:flex;justify-content:space-between;margin-top:4px;font-size:10px;color:#94A3B8" id="chainFoot">
+          <span>Đầu đoàn</span><span>Cuối đoàn</span>
+        </div>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="mapSvg" viewBox="0 0 340 380"></svg>
+      </div>
+
+      <div class="sheet" id="phoneSheet"></div>
+    </div>
+  </div>
+
+  <!-- CỘT 3: DANH SÁCH 16 THÀNH VIÊN & LA BÀN T4 -->
+  <div class="panel">
+    <h2>Trạng thái 16 thành viên theo thứ tự đường mòn</h2>
+    <div class="list-tbl" id="memberList"></div>
+
+    <h2>Mô phỏng La bàn hỗ trợ (T4) khi có cảnh báo</h2>
+    <div class="log" id="compassBox">Chưa có cảnh báo cần hỗ trợ. Bấm "#12 Lan phát SOS" để xem định tuyến người gần nhất + Leader.</div>
+  </div>
+</div>
+
+<!-- ENGINE_BUNDLE_START -->
+<script>
+window.__TREKKING_GPX_XML__ = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<gpx version=\"1.1\" creator=\"TrekkingFlow-Sample\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n  <metadata>\n    <name>Ta Nang - Phan Dung (Mau 2.6km)</name>\n  </metadata>\n  <trk>\n    <name>Cung Ta Nang - Doan rung va song nui</name>\n    <trkseg>\n      <trkpt lat=\"11.57800\" lon=\"108.53400\"><ele>1180</ele></trkpt>\n      <trkpt lat=\"11.57720\" lon=\"108.53340\"><ele>1205</ele></trkpt>\n      <trkpt lat=\"11.57640\" lon=\"108.53280\"><ele>1232</ele></trkpt>\n      <trkpt lat=\"11.57560\" lon=\"108.53230\"><ele>1258</ele></trkpt>\n      <trkpt lat=\"11.57480\" lon=\"108.53180\"><ele>1284</ele></trkpt>\n      <trkpt lat=\"11.57410\" lon=\"108.53120\"><ele>1302</ele></trkpt>\n      <trkpt lat=\"11.57350\" lon=\"108.53050\"><ele>1318</ele></trkpt>\n      <trkpt lat=\"11.57290\" lon=\"108.52990\"><ele>1336</ele></trkpt>\n      <trkpt lat=\"11.57220\" lon=\"108.52940\"><ele>1354</ele></trkpt>\n      <trkpt lat=\"11.57150\" lon=\"108.52890\"><ele>1368</ele></trkpt>\n      <trkpt lat=\"11.57080\" lon=\"108.52840\"><ele>1382</ele></trkpt>\n      <trkpt lat=\"11.57010\" lon=\"108.52790\"><ele>1395</ele></trkpt>\n      <trkpt lat=\"11.56940\" lon=\"108.52740\"><ele>1386</ele></trkpt>\n      <trkpt lat=\"11.56870\" lon=\"108.52690\"><ele>1372</ele></trkpt>\n      <trkpt lat=\"11.56800\" lon=\"108.52650\"><ele>1355</ele></trkpt>\n      <trkpt lat=\"11.56730\" lon=\"108.52610\"><ele>1340</ele></trkpt>\n      <trkpt lat=\"11.56660\" lon=\"108.52570\"><ele>1325</ele></trkpt>\n      <trkpt lat=\"11.56590\" lon=\"108.52520\"><ele>1312</ele></trkpt>\n      <trkpt lat=\"11.56520\" lon=\"108.52480\"><ele>1298</ele></trkpt>\n      <trkpt lat=\"11.56450\" lon=\"108.52430\"><ele>1285</ele></trkpt>\n      <trkpt lat=\"11.56380\" lon=\"108.52380\"><ele>1276</ele></trkpt>\n      <trkpt lat=\"11.56310\" lon=\"108.52330\"><ele>1290</ele></trkpt>\n      <trkpt lat=\"11.56240\" lon=\"108.52280\"><ele>1310</ele></trkpt>\n      <trkpt lat=\"11.56170\" lon=\"108.52220\"><ele>1335</ele></trkpt>\n      <trkpt lat=\"11.56100\" lon=\"108.52160\"><ele>1360</ele></trkpt>\n      <trkpt lat=\"11.56030\" lon=\"108.52100\"><ele>1388</ele></trkpt>\n    </trkseg>\n  </trk>\n</gpx>\n";
+window.__TREKKING_CORE__ = (() => {
+// --- engine/src/geo-engine.js ---
+const EARTH_RADIUS_M = 6371000;
+const DEG_TO_RAD = Math.PI / 180;
+const RAD_TO_DEG = 180 / Math.PI;
+const ALERT_CODE = {
+  NONE: 0,
+  SOS: 1,
+  NEED_HELP: 2,
+  LOST_TRAIL: 3,
+  HAZARD: 4,
+  RESPONDER_GOING: 5,
+  ACK_RECEIVED: 6,
+};
+const ROLE_CODE = {
+  mem: 0,
+  lead: 1,
+  sweep: 2,
+};
+const ROLE_FROM_CODE = ['mem', 'lead', 'sweep'];
+const DEFAULT_FORMATION_CONFIG = {
+  gapThresholdM: 120,
+  offTrackThresholdM: 60,
+  idleThresholdSec: 300,
+  lostSignalSec: 180,
+};
+
+/**
+ * Great-circle Haversine distance in meters between two WGS84 points.
+ * @param {{lat:number, lon:number}} a
+ * @param {{lat:number, lon:number}} b
+ */
+function haversineMeters(a, b) {
+  const dLat = (b.lat - a.lat) * DEG_TO_RAD;
+  const dLon = (b.lon - a.lon) * DEG_TO_RAD;
+  const lat1 = a.lat * DEG_TO_RAD;
+  const lat2 = b.lat * DEG_TO_RAD;
+  const sinLat = Math.sin(dLat / 2);
+  const sinLon = Math.sin(dLon / 2);
+  const h = sinLat * sinLat + Math.cos(lat1) * Math.cos(lat2) * sinLon * sinLon;
+  return 2 * EARTH_RADIUS_M * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+/**
+ * Forward compass bearing in degrees [0, 360) from point A to point B.
+ * @param {{lat:number, lon:number}} from
+ * @param {{lat:number, lon:number}} to
+ */
+function bearingDegrees(from, to) {
+  const lat1 = from.lat * DEG_TO_RAD;
+  const lat2 = to.lat * DEG_TO_RAD;
+  const dLon = (to.lon - from.lon) * DEG_TO_RAD;
+  const y = Math.sin(dLon) * Math.cos(lat2);
+  const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLon);
+  return ((Math.atan2(y, x) * RAD_TO_DEG) + 360) % 360;
+}
+
+const CARDINALS_VI = ['Bắc', 'Đông Bắc', 'Đông', 'Đông Nam', 'Nam', 'Tây Nam', 'Tây', 'Tây Bắc'];
+
+/**
+ * Convert numeric compass bearing into Vietnamese cardinal label.
+ * @param {number} deg
+ */
+function cardinalDirectionVi(deg) {
+  const normalized = ((deg % 360) + 360) % 360;
+  const idx = Math.round(normalized / 45) % 8;
+  return CARDINALS_VI[idx];
+}
+
+/**
+ * Interpolate coordinates and elevation along GPX track at given cumulative distance.
+ * @param {Array<{lat:number, lon:number, elev:number, cumDistM:number}>} trackPoints
+ * @param {number} targetDistM
+ */
+function interpolateAtTrackDist(trackPoints, targetDistM) {
+  if (!trackPoints || trackPoints.length === 0) {
+    throw new Error('Track points cannot be empty');
+  }
+  if (trackPoints.length === 1 || targetDistM <= 0) {
+    return { ...trackPoints[0], cumDistM: 0 };
+  }
+  const last = trackPoints[trackPoints.length - 1];
+  if (targetDistM >= last.cumDistM) {
+    return { ...last };
+  }
+
+  for (let i = 0; i < trackPoints.length - 1; i++) {
+    const a = trackPoints[i];
+    const b = trackPoints[i + 1];
+    if (targetDistM >= a.cumDistM && targetDistM <= b.cumDistM) {
+      const segLen = b.cumDistM - a.cumDistM;
+      const t = segLen > 0 ? (targetDistM - a.cumDistM) / segLen : 0;
+      return {
+        lat: a.lat + (b.lat - a.lat) * t,
+        lon: a.lon + (b.lon - a.lon) * t,
+        elev: Math.round(a.elev + (b.elev - a.elev) * t),
+        cumDistM: targetDistM,
+      };
+    }
+  }
+  return { ...last };
+}
+
+/**
+ * Snap a GPS coordinate to the closest segment on the GPX trail polyline.
+ * Returns cumulative distance along the trail and perpendicular off-track distance.
+ * @param {{lat:number, lon:number, elev?:number}} point
+ * @param {Array<{lat:number, lon:number, elev:number, cumDistM:number}>} trackPoints
+ */
+function snapToTrack(point, trackPoints) {
+  if (!trackPoints || trackPoints.length === 0) {
+    throw new Error('Track points cannot be empty');
+  }
+  if (trackPoints.length === 1) {
+    return {
+      segmentIndex: 0,
+      trackDistM: 0,
+      offTrackM: haversineMeters(point, trackPoints[0]),
+      projected: { ...trackPoints[0] },
+    };
+  }
+
+  let best = {
+    segmentIndex: 0,
+    trackDistM: 0,
+    offTrackM: Infinity,
+    projected: trackPoints[0],
+  };
+
+  const mPerDegLat = 111132.92;
+  const mPerDegLon = 111412.84 * Math.cos(point.lat * DEG_TO_RAD);
+
+  for (let i = 0; i < trackPoints.length - 1; i++) {
+    const a = trackPoints[i];
+    const b = trackPoints[i + 1];
+
+    const bx = (b.lon - a.lon) * mPerDegLon;
+    const by = (b.lat - a.lat) * mPerDegLat;
+    const px = (point.lon - a.lon) * mPerDegLon;
+    const py = (point.lat - a.lat) * mPerDegLat;
+
+    const lenSq = bx * bx + by * by;
+    const t = lenSq > 0 ? Math.max(0, Math.min(1, (px * bx + py * by) / lenSq)) : 0;
+
+    const proj = {
+      lat: a.lat + (b.lat - a.lat) * t,
+      lon: a.lon + (b.lon - a.lon) * t,
+      elev: Math.round(a.elev + (b.elev - a.elev) * t),
+    };
+
+    const offTrackM = haversineMeters(point, proj);
+    if (offTrackM < best.offTrackM) {
+      const segLen = b.cumDistM - a.cumDistM;
+      best = {
+        segmentIndex: i,
+        trackDistM: a.cumDistM + segLen * t,
+        offTrackM,
+        projected: proj,
+      };
+    }
+  }
+
+  return best;
+}
+
+/**
+ * Analyze the linear formation (10-20 members) along the GPX route.
+ * Sorts members from front-most (highest trail progress) to rear-most,
+ * calculates inter-member gaps, elevation changes, and anomaly alerts.
+ *
+ * @param {Array<object>} members
+ * @param {Array<object>} trackPoints
+ * @param {Partial<typeof DEFAULT_FORMATION_CONFIG>} [userConfig]
+ */
+function analyzeFormation(members, trackPoints, userConfig = {}) {
+  const cfg = { ...DEFAULT_FORMATION_CONFIG, ...userConfig };
+  if (!members || members.length === 0) {
+    return {
+      ordered: [],
+      links: [],
+      anomalies: [],
+      totalSpreadM: 0,
+      connectedCount: 0,
+      leader: null,
+      sweeper: null,
+    };
+  }
+
+  const enriched = members.map((m) => {
+    const snap = snapToTrack(m, trackPoints);
+    const ageSec = m.ageSec ?? 0;
+    const idleSec = m.idleSec ?? 0;
+    const alertCode = m.alertCode ?? ALERT_CODE.NONE;
+
+    const isOffTrack = snap.offTrackM >= cfg.offTrackThresholdM;
+    const isIdle = idleSec >= cfg.idleThresholdSec;
+    const isLost = ageSec >= cfg.lostSignalSec;
+    const hasActiveAlert = alertCode === ALERT_CODE.SOS
+      || alertCode === ALERT_CODE.NEED_HELP
+      || alertCode === ALERT_CODE.LOST_TRAIL;
+
+    return {
+      ...m,
+      trackDistM: snap.trackDistM,
+      offTrackM: Math.round(snap.offTrackM),
+      isOffTrack,
+      isIdle,
+      isLost,
+      hasActiveAlert,
+    };
+  });
+
+  // Sort from front of pack (largest cumulative trail distance) to rear
+  const ordered = [...enriched].sort((a, b) => b.trackDistM - a.trackDistM);
+
+  const links = [];
+  const anomalies = [];
+
+  for (let i = 0; i < ordered.length; i++) {
+    const cur = ordered[i];
+    if (cur.hasActiveAlert) {
+      anomalies.push({ type: 'ALERT', memberId: cur.id, memberName: cur.name, alertCode: cur.alertCode });
+    }
+    if (cur.isOffTrack) {
+      anomalies.push({ type: 'OFF_TRACK', memberId: cur.id, memberName: cur.name, offTrackM: cur.offTrackM });
+    }
+    if (cur.isIdle) {
+      anomalies.push({ type: 'IDLE', memberId: cur.id, memberName: cur.name, idleSec: cur.idleSec });
+    }
+    if (cur.isLost) {
+      anomalies.push({ type: 'LOST_SIGNAL', memberId: cur.id, memberName: cur.name, ageSec: cur.ageSec });
+    }
+
+    if (i < ordered.length - 1) {
+      const next = ordered[i + 1];
+      const trailGapM = Math.max(0, Math.round(cur.trackDistM - next.trackDistM));
+      const straightGapM = Math.round(haversineMeters(cur, next));
+      const elevDiffM = Math.round(cur.elev - next.elev);
+      const isGapAlert = trailGapM >= cfg.gapThresholdM;
+
+      links.push({
+        fromId: cur.id,
+        toId: next.id,
+        trailGapM,
+        straightGapM,
+        elevDiffM,
+        isGapAlert,
+      });
+
+      if (isGapAlert) {
+        anomalies.push({
+          type: 'FORMATION_GAP',
+          fromId: cur.id,
+          toId: next.id,
+          trailGapM,
+        });
+      }
+    }
+  }
+
+  const totalSpreadM = ordered.length >= 2
+    ? Math.max(0, Math.round(ordered[0].trackDistM - ordered[ordered.length - 1].trackDistM))
+    : 0;
+
+  const leader = ordered.find((m) => m.role === 'lead') || ordered[0];
+  const sweeper = ordered.find((m) => m.role === 'sweep') || ordered[ordered.length - 1];
+  const connectedCount = ordered.filter((m) => !m.isLost).length;
+
+  return {
+    ordered,
+    links,
+    anomalies,
+    totalSpreadM,
+    connectedCount,
+    leader,
+    sweeper,
+  };
+}
+
+function buildGuidance(responder, victim, trackPoints) {
+  const straightDistM = Math.round(haversineMeters(responder, victim));
+  const respSnap = snapToTrack(responder, trackPoints);
+  const vicSnap = snapToTrack(victim, trackPoints);
+  const trailDistM = Math.round(Math.abs(respSnap.trackDistM - vicSnap.trackDistM));
+  const elevDiffM = Math.round((victim.elev ?? 0) - (responder.elev ?? 0));
+  const bearingDeg = Math.round(bearingDegrees(responder, victim));
+
+  return {
+    responderId: responder.id,
+    responderName: responder.name,
+    responderRole: responder.role,
+    straightDistM,
+    trailDistM,
+    elevDiffM,
+    bearingDeg,
+    directionVi: cardinalDirectionVi(bearingDeg),
+  };
+}
+
+/**
+ * Route an alert to the nearest reachable member (preferring non-leader healthy members first,
+ * falling back to anyone reachable) AND compute separate guidance for the Leader.
+ *
+ * @param {number} victimId
+ * @param {Array<object>} members
+ * @param {Array<object>} trackPoints
+ * @param {{ lostSignalSec?: number, minBatteryPct?: number }} [options]
+ */
+function findNearestResponder(victimId, members, trackPoints, options = {}) {
+  const lostSignalSec = options.lostSignalSec ?? DEFAULT_FORMATION_CONFIG.lostSignalSec;
+  const minBatteryPct = options.minBatteryPct ?? 10;
+
+  const victim = members.find((m) => m.id === victimId);
+  if (!victim) throw new Error(`Victim member ${victimId} not found`);
+
+  const leader = members.find((m) => m.role === 'lead' && m.id !== victimId) || null;
+  const leaderGuidance = leader ? buildGuidance(leader, victim, trackPoints) : null;
+
+  const reachableOthers = members.filter((m) =>
+    m.id !== victimId
+    && (m.ageSec ?? 0) < lostSignalSec
+    && (m.alertCode ?? ALERT_CODE.NONE) !== ALERT_CODE.SOS
+  );
+
+  // Prefer healthy battery (>minBatteryPct); fallback to all reachable if everyone is low
+  const healthy = reachableOthers.filter((m) => (m.batteryPct ?? 100) >= minBatteryPct);
+  const pool = healthy.length > 0 ? healthy : reachableOthers;
+
+  if (pool.length === 0) {
+    return { victim, nearest: null, leader: leaderGuidance };
+  }
+
+  const ranked = pool
+    .map((cand) => buildGuidance(cand, victim, trackPoints))
+    .sort((a, b) => a.straightDistM - b.straightDistM);
+
+  return {
+    victim,
+    nearest: ranked[0],
+    candidates: ranked.slice(0, 3),
+    leader: leaderGuidance,
+  };
+}
+
+
+// --- engine/src/gpx.js ---
+
+/**
+ * Parse GPX XML string into normalized track points with cumulative distances.
+ * Zero external dependencies so it runs identically in Node.js and browsers.
+ * @param {string} xmlString
+ * @returns {{ name: string, points: Array<{lat:number, lon:number, elev:number, cumDistM:number}>, totalDistM: number, elevGainM: number, elevLossM: number }}
+ */
+function parseGpx(xmlString) {
+  if (typeof xmlString !== 'string' || !xmlString.trim()) {
+    throw new Error('GPX input must be a non-empty XML string');
+  }
+
+  const nameMatch = xmlString.match(/<trk>\s*<name>([\s\S]*?)<\/name>/i)
+    || xmlString.match(/<metadata>[\s\S]*?<name>([\s\S]*?)<\/name>/i);
+  const name = nameMatch ? nameMatch[1].trim() : 'Unnamed Track';
+
+  const trkptRegex = /<trkpt\b([^>]*)>([\s\S]*?)<\/trkpt>|<trkpt\b([^>]*)\/>/gi;
+  const rawPoints = [];
+  let match;
+
+  while ((match = trkptRegex.exec(xmlString)) !== null) {
+    const attrs = match[1] || match[3] || '';
+    const body = match[2] || '';
+    const latMatch = attrs.match(/\blat\s*=\s*["']([^"']+)["']/i);
+    const lonMatch = attrs.match(/\blon\s*=\s*["']([^"']+)["']/i);
+    if (!latMatch || !lonMatch) continue;
+
+    const lat = Number(latMatch[1]);
+    const lon = Number(lonMatch[1]);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+
+    const eleMatch = body.match(/<ele>\s*([^<\s]+)\s*<\/ele>/i);
+    const elev = eleMatch && Number.isFinite(Number(eleMatch[1])) ? Number(eleMatch[1]) : 0;
+    rawPoints.push({ lat, lon, elev });
+  }
+
+  if (rawPoints.length === 0) {
+    throw new Error('No valid <trkpt> coordinates found in GPX');
+  }
+
+  return buildTrackMetrics(name, rawPoints);
+}
+
+/**
+ * Compute cumulative track distance and elevation gain/loss for raw coordinates.
+ * @param {string} name
+ * @param {Array<{lat:number, lon:number, elev?:number}>} rawPoints
+ */
+function buildTrackMetrics(name, rawPoints) {
+  let cumDistM = 0;
+  let elevGainM = 0;
+  let elevLossM = 0;
+  const points = rawPoints.map((pt, idx) => {
+    const elev = Number.isFinite(pt.elev) ? pt.elev : 0;
+    if (idx > 0) {
+      const prev = rawPoints[idx - 1];
+      cumDistM += haversineMeters(prev, pt);
+      const prevElev = Number.isFinite(prev.elev) ? prev.elev : 0;
+      const dElev = elev - prevElev;
+      if (dElev > 0) elevGainM += dElev;
+      else elevLossM += Math.abs(dElev);
+    }
+    return {
+      lat: pt.lat,
+      lon: pt.lon,
+      elev: Math.round(elev),
+      cumDistM,
+    };
+  });
+
+  return {
+    name,
+    points,
+    totalDistM: Math.round(cumDistM),
+    elevGainM: Math.round(elevGainM),
+    elevLossM: Math.round(elevLossM),
+  };
+}
+
+function perpendicularDistanceMeters(p, a, b) {
+  const rad = Math.PI / 180;
+  const meanLatRad = ((a.lat + b.lat) / 2) * rad;
+  const mPerDegLat = 111132.92;
+  const mPerDegLon = 111412.84 * Math.cos(meanLatRad);
+
+  const ax = (a.lon - a.lon) * mPerDegLon;
+  const ay = (a.lat - a.lat) * mPerDegLat;
+  const bx = (b.lon - a.lon) * mPerDegLon;
+  const by = (b.lat - a.lat) * mPerDegLat;
+  const px = (p.lon - a.lon) * mPerDegLon;
+  const py = (p.lat - a.lat) * mPerDegLat;
+
+  const dx = bx - ax;
+  const dy = by - ay;
+  const lenSq = dx * dx + dy * dy;
+  if (lenSq === 0) return Math.hypot(px, py);
+
+  const t = Math.max(0, Math.min(1, (px * dx + py * dy) / lenSq));
+  return Math.hypot(px - t * dx, py - t * dy);
+}
+
+/**
+ * Douglas-Peucker simplification so a trail track fits comfortably inside a single QR code.
+ * @param {Array<{lat:number, lon:number, elev?:number}>} points
+ * @param {number} toleranceMeters
+ */
+function simplifyTrack(points, toleranceMeters = 18) {
+  if (points.length <= 2) return points.slice();
+
+  let maxDist = 0;
+  let splitIdx = 0;
+  const first = points[0];
+  const last = points[points.length - 1];
+
+  for (let i = 1; i < points.length - 1; i++) {
+    const dist = perpendicularDistanceMeters(points[i], first, last);
+    if (dist > maxDist) {
+      maxDist = dist;
+      splitIdx = i;
+    }
+  }
+
+  if (maxDist > toleranceMeters) {
+    const left = simplifyTrack(points.slice(0, splitIdx + 1), toleranceMeters);
+    const right = simplifyTrack(points.slice(splitIdx), toleranceMeters);
+    return [...left.slice(0, -1), ...right];
+  }
+  return [first, last];
+}
+
+/**
+ * Delta-encode simplified track into compact ASCII string for QR pairing.
+ * Precision: 1e-5 deg (~1.1 m), elevation in meters.
+ * @param {Array<{lat:number, lon:number, elev?:number}>} points
+ */
+function encodeCompactTrack(points) {
+  if (!points.length) return '';
+  let prevLat = 0;
+  let prevLon = 0;
+  let prevEle = 0;
+  const parts = [];
+
+  for (const pt of points) {
+    const iLat = Math.round(pt.lat * 1e5);
+    const iLon = Math.round(pt.lon * 1e5);
+    const iEle = Math.round(pt.elev || 0);
+    parts.push(`${iLat - prevLat},${iLon - prevLon},${iEle - prevEle}`);
+    prevLat = iLat;
+    prevLon = iLon;
+    prevEle = iEle;
+  }
+  return parts.join(';');
+}
+
+/**
+ * Decode compact QR track string back into track points with metrics.
+ * @param {string} encoded
+ * @param {string} name
+ */
+function decodeCompactTrack(encoded, name = 'Shared QR Track') {
+  if (!encoded) throw new Error('Empty compact track string');
+  let latAcc = 0;
+  let lonAcc = 0;
+  let eleAcc = 0;
+  const raw = encoded.split(';').map((seg) => {
+    const [dLat, dLon, dEle] = seg.split(',').map(Number);
+    if (!Number.isFinite(dLat) || !Number.isFinite(dLon) || !Number.isFinite(dEle)) {
+      throw new Error(`Invalid compact track segment: ${seg}`);
+    }
+    latAcc += dLat;
+    lonAcc += dLon;
+    eleAcc += dEle;
+    return {
+      lat: latAcc / 1e5,
+      lon: lonAcc / 1e5,
+      elev: eleAcc,
+    };
+  });
+  return buildTrackMetrics(name, raw);
+}
+
+
+// --- engine/src/packet-codec.js ---
+const PACKET_VERSION = 1;
+const MSG_TYPE_POSITION = 0x01;
+const MSG_TYPE_ALERT = 0x02;
+const POSITION_PACKET_BYTES = 20;
+const ALERT_PACKET_BYTES = 24;
+
+/**
+ * Standard CRC-8/MAXIM-like polynomial (0x07) for lightweight radio integrity check.
+ * @param {Uint8Array} bytes
+ * @param {number} length
+ */
+function computeCrc8(bytes, length) {
+  let crc = 0x00;
+  for (let i = 0; i < length; i++) {
+    crc ^= bytes[i];
+    for (let bit = 0; bit < 8; bit++) {
+      crc = (crc & 0x80) !== 0 ? ((crc << 1) ^ 0x07) & 0xff : (crc << 1) & 0xff;
+    }
+  }
+  return crc;
+}
+
+/**
+ * Encode a compact 20-byte binary Position Packet for LoRa / BLE broadcast.
+ * Layout:
+ *  [0]     version (high nibble) | msgType (low nibble)
+ *  [1..2]  memberId (uint16 BE)
+ *  [3..4]  seq (uint16 BE)
+ *  [5..8]  lat * 1e7 (int32 BE)
+ *  [9..12] lon * 1e7 (int32 BE)
+ *  [13..14] elevM (int16 BE)
+ *  [15]    batteryPct (uint8, 0..100)
+ *  [16]    flags (bits 0..1: roleCode, bit 2: isIdle, bit 3: gpsValid)
+ *  [17..18] ageSec (uint16 BE)
+ *  [19]    crc8
+ *
+ * @param {{memberId:number, seq:number, lat:number, lon:number, elev:number, batteryPct:number, role:string, isIdle?:boolean, gpsValid?:boolean, ageSec?:number}} p
+ * @returns {Uint8Array}
+ */
+function encodePositionPacket(p) {
+  const buf = new ArrayBuffer(POSITION_PACKET_BYTES);
+  const view = new DataView(buf);
+  const bytes = new Uint8Array(buf);
+
+  const roleCode = ROLE_CODE[p.role] ?? 0;
+  const flags = (roleCode & 0x03)
+    | ((p.isIdle ? 1 : 0) << 2)
+    | (((p.gpsValid ?? true) ? 1 : 0) << 3);
+
+  view.setUint8(0, ((PACKET_VERSION & 0x0f) << 4) | (MSG_TYPE_POSITION & 0x0f));
+  view.setUint16(1, p.memberId & 0xffff, false);
+  view.setUint16(3, (p.seq ?? 0) & 0xffff, false);
+  view.setInt32(5, Math.round(p.lat * 1e7), false);
+  view.setInt32(9, Math.round(p.lon * 1e7), false);
+  view.setInt16(13, Math.max(-32768, Math.min(32767, Math.round(p.elev ?? 0))), false);
+  view.setUint8(15, Math.max(0, Math.min(100, Math.round(p.batteryPct ?? 100))));
+  view.setUint8(16, flags);
+  view.setUint16(17, Math.max(0, Math.min(65535, Math.round(p.ageSec ?? 0))), false);
+  view.setUint8(19, computeCrc8(bytes, POSITION_PACKET_BYTES - 1));
+
+  return bytes;
+}
+
+/**
+ * Decode and CRC-verify a 20-byte binary Position Packet.
+ * @param {Uint8Array} bytes
+ */
+function decodePositionPacket(bytes) {
+  if (!(bytes instanceof Uint8Array) || bytes.length !== POSITION_PACKET_BYTES) {
+    throw new Error(`Expected ${POSITION_PACKET_BYTES}-byte position packet`);
+  }
+  const expectedCrc = computeCrc8(bytes, POSITION_PACKET_BYTES - 1);
+  if (bytes[19] !== expectedCrc) {
+    throw new Error('Position packet CRC mismatch');
+  }
+
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const header = view.getUint8(0);
+  const version = (header >> 4) & 0x0f;
+  const msgType = header & 0x0f;
+  if (msgType !== MSG_TYPE_POSITION) {
+    throw new Error(`Unexpected msgType ${msgType} for position packet`);
+  }
+
+  const flags = view.getUint8(16);
+  const roleCode = flags & 0x03;
+
+  return {
+    version,
+    msgType,
+    memberId: view.getUint16(1, false),
+    seq: view.getUint16(3, false),
+    lat: view.getInt32(5, false) / 1e7,
+    lon: view.getInt32(9, false) / 1e7,
+    elev: view.getInt16(13, false),
+    batteryPct: view.getUint8(15),
+    role: ROLE_FROM_CODE[roleCode] ?? 'mem',
+    isIdle: Boolean((flags >> 2) & 0x01),
+    gpsValid: Boolean((flags >> 3) & 0x01),
+    ageSec: view.getUint16(17, false),
+  };
+}
+
+/**
+ * Set a member bit (1-based member ID 1..24) inside a 24-bit ACK bitmask.
+ * @param {number} mask
+ * @param {number} memberId
+ */
+function setAckBit(mask, memberId) {
+  if (memberId < 1 || memberId > 24) return mask;
+  return (mask | (1 << (memberId - 1))) >>> 0;
+}
+
+/**
+ * Check whether memberId (1..24) has acknowledged inside the 24-bit mask.
+ * @param {number} mask
+ * @param {number} memberId
+ */
+function hasAckBit(mask, memberId) {
+  if (memberId < 1 || memberId > 24) return false;
+  return Boolean((mask >>> (memberId - 1)) & 1);
+}
+
+/**
+ * Encode a compact 24-byte Alert / SOS / Responder ACK Packet.
+ * Layout:
+ *  [0]     version | msgType (0x02)
+ *  [1..2]  senderId (uint16 BE)
+ *  [3..4]  seq (uint16 BE)
+ *  [5]     alertCode (uint8)
+ *  [6..7]  targetResponderId (uint16 BE, 0 if broadcast)
+ *  [8..9]  leaderId (uint16 BE)
+ *  [10..13] lat * 1e7 (int32 BE)
+ *  [14..17] lon * 1e7 (int32 BE)
+ *  [18..19] elevM (int16 BE)
+ *  [20..22] ackBitmask (uint24 BE, supports up to 24 members)
+ *  [23]    crc8
+ *
+ * @param {{senderId:number, seq:number, alertCode:number, targetResponderId?:number, leaderId?:number, lat:number, lon:number, elev:number, ackMask?:number}} a
+ * @returns {Uint8Array}
+ */
+function encodeAlertPacket(a) {
+  const buf = new ArrayBuffer(ALERT_PACKET_BYTES);
+  const view = new DataView(buf);
+  const bytes = new Uint8Array(buf);
+
+  const mask = (a.ackMask ?? 0) >>> 0;
+
+  view.setUint8(0, ((PACKET_VERSION & 0x0f) << 4) | (MSG_TYPE_ALERT & 0x0f));
+  view.setUint16(1, a.senderId & 0xffff, false);
+  view.setUint16(3, (a.seq ?? 0) & 0xffff, false);
+  view.setUint8(5, (a.alertCode ?? ALERT_CODE.SOS) & 0xff);
+  view.setUint16(6, (a.targetResponderId ?? 0) & 0xffff, false);
+  view.setUint16(8, (a.leaderId ?? 1) & 0xffff, false);
+  view.setInt32(10, Math.round(a.lat * 1e7), false);
+  view.setInt32(14, Math.round(a.lon * 1e7), false);
+  view.setInt16(18, Math.max(-32768, Math.min(32767, Math.round(a.elev ?? 0))), false);
+  view.setUint8(20, (mask >>> 16) & 0xff);
+  view.setUint8(21, (mask >>> 8) & 0xff);
+  view.setUint8(22, mask & 0xff);
+  view.setUint8(23, computeCrc8(bytes, ALERT_PACKET_BYTES - 1));
+
+  return bytes;
+}
+
+/**
+ * Decode and CRC-verify a 24-byte Alert / SOS Packet.
+ * @param {Uint8Array} bytes
+ */
+function decodeAlertPacket(bytes) {
+  if (!(bytes instanceof Uint8Array) || bytes.length !== ALERT_PACKET_BYTES) {
+    throw new Error(`Expected ${ALERT_PACKET_BYTES}-byte alert packet`);
+  }
+  const expectedCrc = computeCrc8(bytes, ALERT_PACKET_BYTES - 1);
+  if (bytes[23] !== expectedCrc) {
+    throw new Error('Alert packet CRC mismatch');
+  }
+
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const header = view.getUint8(0);
+  const version = (header >> 4) & 0x0f;
+  const msgType = header & 0x0f;
+  if (msgType !== MSG_TYPE_ALERT) {
+    throw new Error(`Unexpected msgType ${msgType} for alert packet`);
+  }
+
+  const ackMask = ((view.getUint8(20) << 16) | (view.getUint8(21) << 8) | view.getUint8(22)) >>> 0;
+
+  return {
+    version,
+    msgType,
+    senderId: view.getUint16(1, false),
+    seq: view.getUint16(3, false),
+    alertCode: view.getUint8(5),
+    targetResponderId: view.getUint16(6, false),
+    leaderId: view.getUint16(8, false),
+    lat: view.getInt32(10, false) / 1e7,
+    lon: view.getInt32(14, false) / 1e7,
+    elev: view.getInt16(18, false),
+    ackMask,
+  };
+}
+
+
+// --- engine/src/identity.js ---
+
+function randomBytes(length) {
+  const arr = new Uint8Array(length);
+  if (globalThis.crypto && typeof globalThis.crypto.getRandomValues === 'function') {
+    globalThis.crypto.getRandomValues(arr);
+  } else {
+    for (let i = 0; i < length; i++) arr[i] = Math.floor(Math.random() * 256);
+  }
+  return arr;
+}
+
+function toHex(bytes) {
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * Generate a local device identity without any cloud account or login.
+ * Stored locally on the phone; includes a human-readable short tag like "#M-7A29".
+ */
+function createDeviceIdentity(displayName = 'Thành viên', role = 'mem') {
+  const keyBytes = randomBytes(16);
+  const fullId = toHex(keyBytes);
+  const shortHex = fullId.slice(0, 4).toUpperCase();
+  const shortNum = ((keyBytes[0] << 8) | keyBytes[1]) & 0x7fff || 1001;
+
+  return {
+    deviceId: `#M-${shortHex}`,
+    deviceFingerprint: fullId,
+    shortNum,
+    displayName,
+    role,
+  };
+}
+
+/**
+ * Create a compact QR Join Payload produced by the Leader's phone at the trailhead.
+ * Contains trip code, 128-bit Mesh Pre-Shared Key (PSK), map pack ID, and simplified GPX track.
+ * Designed to stay small enough (< 1.5 KB) to scan offline with a single QR code.
+ *
+ * @param {{ tripCode: string, tripName: string, leaderDeviceId: string, mapPackId: string, trackPoints: Array<{lat:number, lon:number, elev:number}>, toleranceMeters?: number }} opts
+ */
+function createQrJoinPack(opts) {
+  const simplified = simplifyTrack(opts.trackPoints, opts.toleranceMeters ?? 25);
+  const compactTrack = encodeCompactTrack(simplified);
+  const pskHex = toHex(randomBytes(16));
+
+  const payload = {
+    v: 1,
+    c: opts.tripCode,
+    n: opts.tripName,
+    l: opts.leaderDeviceId,
+    m: opts.mapPackId,
+    k: pskHex,
+    t: compactTrack,
+  };
+
+  const json = JSON.stringify(payload);
+  return {
+    qrString: `TF1:${json}`,
+    byteLength: json.length + 4,
+    simplifiedPointCount: simplified.length,
+    payload,
+  };
+}
+
+/**
+ * Parse a scanned offline QR Join string on a Member's device.
+ * @param {string} qrString
+ */
+function parseQrJoinPack(qrString) {
+  if (typeof qrString !== 'string' || !qrString.startsWith('TF1:')) {
+    throw new Error('Invalid TrekkingFlow QR prefix');
+  }
+  const parsed = JSON.parse(qrString.slice(4));
+  if (parsed.v !== 1 || !parsed.c || !parsed.k || !parsed.t) {
+    throw new Error('Incomplete QR join pack');
+  }
+  const track = decodeCompactTrack(parsed.t, parsed.n || parsed.c);
+  return {
+    tripCode: parsed.c,
+    tripName: parsed.n || parsed.c,
+    leaderDeviceId: parsed.l,
+    mapPackId: parsed.m,
+    meshPskHex: parsed.k,
+    track,
+  };
+}
+
+
+// --- engine/src/simulator.js ---
+
+
+const ROSTER_NAMES = [
+  { id: 1, name: 'Hùng', role: 'lead' },
+  { id: 2, name: 'Vy', role: 'mem' },
+  { id: 3, name: 'Khánh', role: 'mem' },
+  { id: 4, name: 'Thảo', role: 'mem' },
+  { id: 5, name: 'Đức', role: 'mem' },
+  { id: 6, name: 'An', role: 'mem' },
+  { id: 7, name: 'Linh', role: 'mem' },
+  { id: 8, name: 'Tuấn', role: 'mem' },
+  { id: 9, name: 'Bình', role: 'mem' },
+  { id: 10, name: 'Hà', role: 'mem' },
+  { id: 11, name: 'Nam', role: 'mem' },
+  { id: 12, name: 'Lan', role: 'mem' },
+  { id: 13, name: 'Phúc', role: 'mem' },
+  { id: 14, name: 'My', role: 'mem' },
+  { id: 15, name: 'Sơn', role: 'mem' },
+  { id: 16, name: 'Đạt', role: 'sweep' },
+];
+
+/**
+ * Simulates 16 trekkers moving along a real GPX track, exchanging 20-byte position
+ * packets and 24-byte alert packets through an offline mesh transport model.
+ */
+class TrekkingSimulator {
+  /**
+   * @param {{ points: Array<{lat:number, lon:number, elev:number, cumDistM:number}>, totalDistM: number }} track
+   * @param {{ formationConfig?: object }} [opts]
+   */
+  constructor(track, opts = {}) {
+    this.track = track;
+    this.formationConfig = opts.formationConfig || {};
+    this.elapsedSec = 0;
+    this.seq = 1;
+    this.packetLog = [];
+    this.activeAlert = null;
+
+    this.reset();
+  }
+
+  reset() {
+    this.elapsedSec = 0;
+    this.seq = 1;
+    this.packetLog = [];
+    this.activeAlert = null;
+
+    // Place 16 members initially from ~520m (Leader) down to ~140m (Chốt đoàn)
+    this.members = ROSTER_NAMES.map((info, idx) => {
+      const startDist = Math.max(20, 520 - idx * 25);
+      const pos = interpolateAtTrackDist(this.track.points, startDist);
+      return {
+        ...info,
+        distM: startDist,
+        speedMps: 1.05 - (idx % 3) * 0.03,
+        lat: pos.lat,
+        lon: pos.lon,
+        elev: pos.elev,
+        offTrackLonDelta: 0,
+        batteryPct: 92 - (idx % 5) * 6,
+        idleSec: 0,
+        ageSec: 0,
+        stopped: false,
+        alertCode: ALERT_CODE.NONE,
+      };
+    });
+  }
+
+  /**
+   * Advance simulation by dtSec seconds and serialize/deserialize position packets.
+   * @param {number} [dtSec=10]
+   */
+  step(dtSec = 10) {
+    this.elapsedSec += dtSec;
+    const maxDist = Math.max(0, this.track.totalDistM - 20);
+
+    for (const m of this.members) {
+      if (m.stopped) {
+        m.idleSec += dtSec;
+      } else {
+        m.idleSec = 0;
+        m.distM = Math.min(maxDist, m.distM + m.speedMps * dtSec);
+      }
+
+      const pos = interpolateAtTrackDist(this.track.points, m.distM);
+      m.lat = pos.lat;
+      m.lon = pos.lon + m.offTrackLonDelta;
+      m.elev = pos.elev;
+      m.batteryPct = Math.max(5, m.batteryPct - dtSec * 0.002);
+
+      // Encode and decode through 20-byte binary codec to enforce exact wire fidelity
+      const rawPacket = encodePositionPacket({
+        memberId: m.id,
+        seq: this.seq++,
+        lat: m.lat,
+        lon: m.lon,
+        elev: m.elev,
+        batteryPct: m.batteryPct,
+        role: m.role,
+        isIdle: m.idleSec >= 60,
+        gpsValid: true,
+        ageSec: m.ageSec,
+      });
+      const decoded = decodePositionPacket(rawPacket);
+      m.lat = decoded.lat;
+      m.lon = decoded.lon;
+      m.elev = decoded.elev;
+    }
+
+    if (this.activeAlert) {
+      const victim = this.members.find((m) => m.id === this.activeAlert.senderId);
+      if (victim) {
+        this.activeAlert.routing = findNearestResponder(
+          victim.id,
+          this.members,
+          this.track.points,
+        );
+      }
+    }
+  }
+
+  stopMember(memberId) {
+    const m = this.members.find((x) => x.id === memberId);
+    if (!m) throw new Error(`Member ${memberId} not found`);
+    m.stopped = true;
+  }
+
+  resumeMember(memberId) {
+    const m = this.members.find((x) => x.id === memberId);
+    if (!m) throw new Error(`Member ${memberId} not found`);
+    m.stopped = false;
+    m.idleSec = 0;
+    m.offTrackLonDelta = 0;
+  }
+
+  driftOffTrack(memberId, metersEast = 90) {
+    const m = this.members.find((x) => x.id === memberId);
+    if (!m) throw new Error(`Member ${memberId} not found`);
+    const mPerDegLon = 111412.84 * Math.cos((m.lat * Math.PI) / 180);
+    m.offTrackLonDelta = metersEast / mPerDegLon;
+    m.lon += m.offTrackLonDelta;
+  }
+
+  triggerAlert(memberId, alertCode = ALERT_CODE.NEED_HELP) {
+    const victim = this.members.find((x) => x.id === memberId);
+    if (!victim) throw new Error(`Member ${memberId} not found`);
+
+    victim.stopped = true;
+    victim.alertCode = alertCode;
+
+    const routing = findNearestResponder(victim.id, this.members, this.track.points);
+    const nearestId = routing.nearest?.responderId ?? 0;
+    const leaderId = routing.leader?.responderId ?? 1;
+
+    let ackMask = 0;
+    if (nearestId) ackMask = setAckBit(ackMask, nearestId);
+    if (leaderId) ackMask = setAckBit(ackMask, leaderId);
+
+    const rawAlert = encodeAlertPacket({
+      senderId: victim.id,
+      seq: this.seq++,
+      alertCode,
+      targetResponderId: nearestId,
+      leaderId,
+      lat: victim.lat,
+      lon: victim.lon,
+      elev: victim.elev,
+      ackMask,
+    });
+    const decoded = decodeAlertPacket(rawAlert);
+
+    this.activeAlert = {
+      ...decoded,
+      senderName: victim.name,
+      nearestAck: nearestId ? hasAckBit(decoded.ackMask, nearestId) : false,
+      leaderAck: leaderId ? hasAckBit(decoded.ackMask, leaderId) : false,
+      responderGoingId: null,
+      routing,
+      hex: Array.from(rawAlert, (b) => b.toString(16).padStart(2, '0')).join(' '),
+    };
+
+    this.packetLog.unshift({
+      elapsedSec: this.elapsedSec,
+      type: 'ALERT_24B',
+      from: `#${victim.id} ${victim.name}`,
+      bytes: rawAlert.length,
+      hex: this.activeAlert.hex,
+    });
+    if (this.packetLog.length > 12) this.packetLog.pop();
+
+    return this.activeAlert;
+  }
+
+  markResponderGoing(responderId) {
+    if (!this.activeAlert) return null;
+    const responder = this.members.find((m) => m.id === responderId);
+    if (!responder) throw new Error(`Responder ${responderId} not found`);
+
+    this.activeAlert.responderGoingId = responderId;
+    const raw = encodeAlertPacket({
+      senderId: responderId,
+      seq: this.seq++,
+      alertCode: ALERT_CODE.RESPONDER_GOING,
+      targetResponderId: this.activeAlert.senderId,
+      leaderId: this.activeAlert.leaderId,
+      lat: responder.lat,
+      lon: responder.lon,
+      elev: responder.elev,
+      ackMask: setAckBit(this.activeAlert.ackMask, responderId),
+    });
+
+    this.packetLog.unshift({
+      elapsedSec: this.elapsedSec,
+      type: 'GOING_24B',
+      from: `#${responder.id} ${responder.name}`,
+      bytes: raw.length,
+      hex: Array.from(raw, (b) => b.toString(16).padStart(2, '0')).join(' '),
+    });
+    if (this.packetLog.length > 12) this.packetLog.pop();
+
+    return this.activeAlert;
+  }
+
+  clearAlert() {
+    for (const m of this.members) {
+      m.alertCode = ALERT_CODE.NONE;
+      m.stopped = false;
+      m.idleSec = 0;
+      m.offTrackLonDelta = 0;
+    }
+    this.activeAlert = null;
+  }
+
+  getSnapshot(viewerId = 8) {
+    const formation = analyzeFormation(this.members, this.track.points, this.formationConfig);
+    const viewer = formation.ordered.find((m) => m.id === viewerId) || formation.ordered[0];
+
+    return {
+      elapsedSec: this.elapsedSec,
+      viewer,
+      formation,
+      activeAlert: this.activeAlert,
+      packetLog: this.packetLog,
+      samplePositionPacketBytes: 20,
+    };
+  }
+}
+
+return {
+  parseGpx,
+  buildTrackMetrics,
+  ALERT_CODE,
+  createDeviceIdentity,
+  createQrJoinPack,
+  TrekkingSimulator,
+};
+})();
+</script>
+<!-- ENGINE_BUNDLE_END -->
+<script>
+const { parseGpx, ALERT_CODE, createDeviceIdentity, createQrJoinPack, TrekkingSimulator } = window.__TREKKING_CORE__;
+const track = parseGpx(window.__TREKKING_GPX_XML__);
+const leaderId = createDeviceIdentity('Hùng', 'lead');
+const qr = createQrJoinPack({
+  tripCode: 'TN-1412',
+  tripName: track.name,
+  leaderDeviceId: leaderId.deviceId,
+  mapPackId: 'ta-nang-v1',
+  trackPoints: track.points,
+});
+
+document.getElementById('trackMeta').textContent =
+  `${track.name} · Dài ${track.totalDistM} m · +${track.elevGainM}m/-${track.elevLossM}m`;
+document.getElementById('qrMeta').textContent =
+  `QR Pack: ${qr.byteLength} bytes (${qr.simplifiedPointCount} điểm GPX) · ID Leader: ${leaderId.deviceId}`;
+
+const sim = new TrekkingSimulator(track);
+let timer = null;
+
+// Chiếu tọa độ địa lý lên SVG 340x380
+const lats = track.points.map((p) => p.lat);
+const lons = track.points.map((p) => p.lon);
+const minLat = Math.min(...lats) - 0.001, maxLat = Math.max(...lats) + 0.001;
+const minLon = Math.min(...lons) - 0.001, maxLon = Math.max(...lons) + 0.001;
+const toXY = (lat, lon) => [
+  24 + ((lon - minLon) / (maxLon - minLon)) * 292,
+  356 - ((lat - minLat) / (maxLat - minLat)) * 332,
+];
+
+function render() {
+  const viewerId = Number(document.getElementById('viewerSel').value);
+  const snap = sim.getSnapshot(viewerId);
+  const { formation, activeAlert, viewer } = snap;
+
+  document.getElementById('pTitle').textContent = `Tà Năng · ${formation.connectedCount}/16 kết nối`;
+  document.getElementById('pSub').textContent = `Dài ${formation.totalSpreadM}m · t=${snap.elapsedSec}s`;
+
+  // 1. Thanh nối 16 điểm
+  const chainEl = document.getElementById('chainEl');
+  chainEl.innerHTML = '';
+  formation.ordered.forEach((m, i) => {
+    const dot = document.createElement('div');
+    let cls = m.role;
+    if (m.id === viewerId) cls = 'me';
+    if (m.hasActiveAlert) cls = 'sos';
+    else if (m.isIdle || m.isOffTrack) cls = 'warn';
+    dot.className = 'c-dot ' + cls;
+    dot.textContent = m.id;
+    chainEl.appendChild(dot);
+
+    if (i < formation.links.length) {
+      const link = formation.links[i];
+      const line = document.createElement('div');
+      line.className = 'c-link' + (link.isGapAlert ? ' gap' : '');
+      if (link.isGapAlert) line.innerHTML = `<span>${link.trailGapM}m</span>`;
+      chainEl.appendChild(line);
+    }
+  });
+
+  const maxGap = formation.links.reduce((a, b) => (b.trailGapM > a.trailGapM ? b : a), { trailGapM: 0 });
+  document.getElementById('chainFoot').innerHTML = `
+    <span>#${formation.ordered[0].id} ${formation.ordered[0].name}</span>
+    <span style="color:${maxGap.isGapAlert ? '#F59E0B' : '#94A3B8'}">Hở lớn nhất: ${maxGap.trailGapM}m</span>
+    <span>#${formation.ordered[15].id} ${formation.ordered[15].name}</span>
+  `;
+
+  // 2. Vẽ bản đồ SVG offline
+  const svg = document.getElementById('mapSvg');
+  const gpxPts = track.points.map((p) => toXY(p.lat, p.lon).join(',')).join(' ');
+  let html = `<polyline points="${gpxPts}" fill="none" stroke="#334155" stroke-width="5" stroke-dasharray="4 4"/>`;
+
+  // Nối các thành viên theo thứ tự đội hình
+  for (let i = 0; i < formation.ordered.length - 1; i++) {
+    const a = formation.ordered[i];
+    const b = formation.ordered[i + 1];
+    const link = formation.links[i];
+    const [x1, y1] = toXY(a.lat, a.lon);
+    const [x2, y2] = toXY(b.lat, b.lon);
+    const color = link.isGapAlert ? '#F59E0B' : '#3B82F6';
+    const dash = link.isGapAlert ? 'stroke-dasharray="4 3"' : '';
+    html += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="${link.isGapAlert ? 3 : 2}" ${dash}/>`;
+  }
+
+  // Vẽ đường cứu hộ nếu có SOS
+  if (activeAlert && activeAlert.routing.nearest) {
+    const resp = formation.ordered.find((m) => m.id === activeAlert.routing.nearest.responderId);
+    const vic = formation.ordered.find((m) => m.id === activeAlert.senderId);
+    if (resp && vic) {
+      const [rx, ry] = toXY(resp.lat, resp.lon);
+      const [vx, vy] = toXY(vic.lat, vic.lon);
+      html += `<line x1="${rx}" y1="${ry}" x2="${vx}" y2="${vy}" stroke="#EF4444" stroke-width="3" stroke-dasharray="3 3"/>`;
+    }
+  }
+
+  formation.ordered.forEach((m) => {
+    const [x, y] = toXY(m.lat, m.lon);
+    let fill = '#475569';
+    if (m.role === 'lead') fill = '#EA580C';
+    if (m.role === 'sweep') fill = '#059669';
+    if (m.id === viewerId) fill = '#2563EB';
+    if (m.isIdle || m.isOffTrack) fill = '#D97706';
+    if (m.hasActiveAlert) fill = '#DC2626';
+    const r = (m.id === viewerId || m.hasActiveAlert || m.role === 'lead') ? 10 : 8;
+    html += `<g><circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="#fff" stroke-width="1.8"/>`;
+    html += `<text x="${x}" y="${y + 3}" text-anchor="middle" fill="#fff" font-size="9" font-weight="700">${m.id}</text></g>`;
+  });
+  svg.innerHTML = html;
+
+  // 3. Sheet dưới màn hình điện thoại
+  const leader = formation.leader;
+  const distToLeader = Math.abs(Math.round(leader.trackDistM - viewer.trackDistM));
+  let alertPill = `<div class="pill pill-ok">Đội hình ổn định</div>`;
+  if (activeAlert) {
+    const nearest = activeAlert.routing.nearest;
+    alertPill = `<div class="pill pill-err">SOS #${activeAlert.senderId} ${activeAlert.senderName} · Gần nhất: #${nearest?.responderId} ${nearest?.responderName} (${nearest?.straightDistM}m)</div>`;
+  } else if (formation.anomalies.length > 0) {
+    const a = formation.anomalies[0];
+    const msg = a.type === 'FORMATION_GAP'
+      ? `Hở đội hình #${a.fromId}↔#${a.toId}: ${a.trailGapM}m`
+      : a.type === 'OFF_TRACK'
+      ? `#${a.memberId} ${a.memberName} lệch đường ${a.offTrackM}m`
+      : `#${a.memberId} ${a.memberName} dừng ${Math.round(a.idleSec / 60)}p`;
+    alertPill = `<div class="pill pill-warn">${msg}</div>`;
+  }
+
+  document.getElementById('phoneSheet').innerHTML = `
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="m">Đang xem: #${viewer.id} ${viewer.name}</div>
+        <div style="font-weight:800;font-size:15px">Cách Leader ${distToLeader}m</div>
+      </div>
+      <div class="stat-card">
+        <div class="m">Độ cao / Lệch track</div>
+        <div style="font-weight:800;font-size:15px">${viewer.elev}m · ${viewer.offTrackM}m</div>
+      </div>
+    </div>
+    ${alertPill}
+  `;
+
+  // 4. Danh sách 16 người
+  document.getElementById('memberList').innerHTML = formation.ordered.map((m, i) => {
+    const link = i > 0 ? formation.links[i - 1] : null;
+    const tag = m.hasActiveAlert ? 'SOS' : m.isOffTrack ? `Lệch ${m.offTrackM}m` : m.isIdle ? `Dừng ${m.idleSec}s` : 'Đi bình thường';
+    return `<div class="m-item" style="border-color:${m.hasActiveAlert ? '#DC2626' : (m.isIdle || m.isOffTrack) ? '#D97706' : '#1E293B'}">
+      <div><strong>#${m.id} ${m.name}</strong> <span class="m">(${m.elev}m)</span><div class="m">${tag}</div></div>
+      <div style="text-align:right"><strong>${link ? '+' + link.trailGapM + 'm' : 'Đầu'}</strong><div class="m">Pin ${Math.round(m.batteryPct)}%</div></div>
+    </div>`;
+  }).join('');
+
+  // 5. Log bất thường, packet & la bàn T4
+  document.getElementById('anomalyLog').textContent = formation.anomalies.length
+    ? formation.anomalies.map((a) => JSON.stringify(a)).join('\n')
+    : 'Chưa có bất thường.';
+
+  if (snap.packetLog.length) {
+    document.getElementById('packetLog').textContent = snap.packetLog
+      .map((p) => `[t=${p.elapsedSec}s] ${p.type} (${p.bytes}B) ${p.from}\nHEX: ${p.hex}`)
+      .join('\n\n');
+  } else {
+    document.getElementById('packetLog').textContent = 'Chưa có gói SOS... (Mỗi nhịp vị trí tốn đúng 20 bytes/người)';
+  }
+
+  if (activeAlert) {
+    const n = activeAlert.routing.nearest;
+    const l = activeAlert.routing.leader;
+    document.getElementById('compassBox').textContent =
+      `NẠN NHÂN: #${activeAlert.senderId} ${activeAlert.senderName}\n` +
+      `NGƯỜI GẦN NHẤT: #${n?.responderId} ${n?.responderName} — ${n?.straightDistM}m | Chênh cao: ${n?.elevDiffM >= 0 ? '+' : ''}${n?.elevDiffM}m | Hướng ${n?.directionVi} (${n?.bearingDeg}°)\n` +
+      `LEADER: #${l?.responderId} ${l?.responderName} — ${l?.straightDistM}m | Hướng ${l?.directionVi} (${l?.bearingDeg}°)\n` +
+      `ACK ĐÃ NHẬN: Người gần nhất=${activeAlert.nearestAck} | Leader=${activeAlert.leaderAck}` +
+      (activeAlert.responderGoingId ? `\nTRẠNG THÁI: #${activeAlert.responderGoingId} ĐANG TỚI HỖ TRỢ!` : '');
+  } else {
+    document.getElementById('compassBox').textContent = 'Chưa có cảnh báo cần hỗ trợ.';
+  }
+}
+
+document.getElementById('btnPlay').onclick = function () {
+  if (timer) {
+    clearInterval(timer);
+    timer = null;
+    this.textContent = 'Chạy tự động';
+  } else {
+    timer = setInterval(() => { sim.step(5); render(); }, 800);
+    this.textContent = 'Tạm dừng';
+  }
+};
+document.getElementById('btnStep10').onclick = () => { sim.step(10); render(); };
+document.getElementById('btnStep60').onclick = () => { sim.step(60); render(); };
+document.getElementById('btnReset').onclick = () => { sim.reset(); render(); };
+document.getElementById('btnStop12').onclick = () => { sim.stopMember(12); sim.step(150); render(); };
+document.getElementById('btnDrift12').onclick = () => { sim.driftOffTrack(12, 90); render(); };
+document.getElementById('btnSos12').onclick = () => { sim.triggerAlert(12, ALERT_CODE.SOS); render(); };
+document.getElementById('btnGoing').onclick = () => {
+  const alert = sim.activeAlert;
+  if (alert?.routing?.nearest) sim.markResponderGoing(alert.routing.nearest.responderId);
+  render();
+};
+document.getElementById('btnClear').onclick = () => { sim.clearAlert(); render(); };
+document.getElementById('viewerSel').onchange = render;
+
+render();
+</script>
+</body>
+</html>

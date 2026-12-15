@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="TrekkingFlow-Sample" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>Ta Nang - Phan Dung (Mau 2.6km)</name>
+  </metadata>
+  <trk>
+    <name>Cung Ta Nang - Doan rung va song nui</name>
+    <trkseg>
+      <trkpt lat="11.57800" lon="108.53400"><ele>1180</ele></trkpt>
+      <trkpt lat="11.57720" lon="108.53340"><ele>1205</ele></trkpt>
+      <trkpt lat="11.57640" lon="108.53280"><ele>1232</ele></trkpt>
+      <trkpt lat="11.57560" lon="108.53230"><ele>1258</ele></trkpt>
+      <trkpt lat="11.57480" lon="108.53180"><ele>1284</ele></trkpt>
+      <trkpt lat="11.57410" lon="108.53120"><ele>1302</ele></trkpt>
+      <trkpt lat="11.57350" lon="108.53050"><ele>1318</ele></trkpt>
+      <trkpt lat="11.57290" lon="108.52990"><ele>1336</ele></trkpt>
+      <trkpt lat="11.57220" lon="108.52940"><ele>1354</ele></trkpt>
+      <trkpt lat="11.57150" lon="108.52890"><ele>1368</ele></trkpt>
+      <trkpt lat="11.57080" lon="108.52840"><ele>1382</ele></trkpt>
+      <trkpt lat="11.57010" lon="108.52790"><ele>1395</ele></trkpt>
+      <trkpt lat="11.56940" lon="108.52740"><ele>1386</ele></trkpt>
+      <trkpt lat="11.56870" lon="108.52690"><ele>1372</ele></trkpt>
+      <trkpt lat="11.56800" lon="108.52650"><ele>1355</ele></trkpt>
+      <trkpt lat="11.56730" lon="108.52610"><ele>1340</ele></trkpt>
+      <trkpt lat="11.56660" lon="108.52570"><ele>1325</ele></trkpt>
+      <trkpt lat="11.56590" lon="108.52520"><ele>1312</ele></trkpt>
+      <trkpt lat="11.56520" lon="108.52480"><ele>1298</ele></trkpt>
+      <trkpt lat="11.56450" lon="108.52430"><ele>1285</ele></trkpt>
+      <trkpt lat="11.56380" lon="108.52380"><ele>1276</ele></trkpt>
+      <trkpt lat="11.56310" lon="108.52330"><ele>1290</ele></trkpt>
+      <trkpt lat="11.56240" lon="108.52280"><ele>1310</ele></trkpt>
+      <trkpt lat="11.56170" lon="108.52220"><ele>1335</ele></trkpt>
+      <trkpt lat="11.56100" lon="108.52160"><ele>1360</ele></trkpt>
+      <trkpt lat="11.56030" lon="108.52100"><ele>1388</ele></trkpt>
+    </trkseg>
+  </trk>
+</gpx>

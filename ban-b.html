@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup bản B - Đoàn xe</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#E9EDF3;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#0F172A}
+header{display:flex;align-items:center;gap:12px;padding:16px 24px;flex-wrap:wrap}
+header h1{font-size:18px;font-weight:600;margin:0;flex:1}
+.tg{display:flex;background:#fff;border-radius:12px;padding:4px;gap:4px}
+.tg button{border:0;background:transparent;padding:8px 14px;border-radius:9px;font-size:14px;cursor:pointer}
+.tg button.on{background:#0F172A;color:#fff}
+.wrap{display:flex;flex-wrap:wrap;gap:24px;padding:8px 24px 32px;justify-content:center}
+.col{display:flex;flex-direction:column;gap:8px;align-items:center}
+.cap{font-size:13px;color:#475569}
+.p{width:340px;height:720px;border-radius:40px;border:8px solid #0F172A;position:relative;overflow:hidden;font-size:12px;display:flex;flex-direction:column;
+  --bg:#0B1220;--card:#111A2E;--line:#23314D;--tx:#E2E8F0;--mu:#94A3B8;--soft:#1B2740;background:var(--bg);color:var(--tx)}
+body.light .p{--bg:#FFFFFF;--card:#FFFFFF;--line:#E2E8F0;--tx:#0F172A;--mu:#64748B;--soft:#F1F5F9}
+.map{position:absolute;inset:0}
+.ov{position:relative;z-index:2}
+.gl{background:var(--card);border:1px solid var(--line);border-radius:16px}
+body.light .gl{box-shadow:0 2px 10px rgba(15,23,42,.08)}
+.m{color:var(--mu);font-size:11px}
+.pill{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:3px 8px;font-size:11px}
+.cta{background:#3B82F6;color:#fff;border-radius:14px;min-height:48px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:600;cursor:pointer}
+.sec{background:var(--soft);color:var(--tx);border-radius:14px;min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;cursor:pointer}
+.av{width:30px;height:30px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:12px;color:#fff;flex:none}
+.fab{width:44px;height:44px;border-radius:14px;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer}
+.sheet{margin-top:auto;background:var(--bg);border-top:1px solid var(--line);border-radius:22px 22px 0 0;padding:8px 12px 16px;display:flex;flex-direction:column;gap:10px}
+.grab{width:36px;height:4px;border-radius:2px;background:var(--line);margin:0 auto}
+.warn{background:#2A1F08;border:1px solid #78350F;color:#FBBF24}
+body.light .warn{background:#FFFBEB;border-color:#FCD34D;color:#92400E}
+.ok{background:#0F2E24;border:1px solid #065F46;color:#34D399}
+body.light .ok{background:#ECFDF5;border-color:#6EE7B7;color:#047857}
+.car{display:flex;flex-direction:column;align-items:center;gap:2px}
+.car .dot{width:30px;height:30px;border-radius:11px;border:3px solid #fff;color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.car .lb{background:rgba(11,18,32,.85);color:#fff;font-size:11px;padding:2px 7px;border-radius:8px;white-space:nowrap}
+.car .tag{background:#F59E0B;color:#1F1300;font-size:10px;padding:1px 6px;border-radius:8px}
+.me .dot{outline:6px solid rgba(59,130,246,.3)}
+.pin{width:32px;height:32px;border-radius:10px;background:#F59E0B;color:#1F1300;font-weight:700;display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.maplibregl-ctrl-attrib{font-size:9px}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.45);z-index:1}
+</style>
+</head>
+<body>
+<header>
+  <h1>Mockup bản B · bản đồ thật (OpenFreeMap, miễn phí)</h1>
+  <div class="tg"><button id="bDark" class="on">Giao diện tối</button><button id="bLight">Giao diện sáng</button></div>
+</header>
+<div class="wrap">
+
+<!-- B1 -->
+<div class="col"><div class="cap">B1. Vào đoàn (mở từ link)</div>
+<div class="p" style="padding:24px 16px;gap:14px">
+  <div style="display:flex;gap:6px"><div style="flex:1;height:4px;border-radius:2px;background:#3B82F6"></div><div style="flex:1;height:4px;border-radius:2px;background:#3B82F6"></div><div style="flex:1;height:4px;border-radius:2px;background:var(--line)"></div></div>
+  <div><div class="m">Bước 2/3</div><div style="font-size:22px;font-weight:600;margin-top:2px">Bạn đi xe nào?</div><div class="m" style="margin-top:4px">Đoàn xe Đà Lạt · 13–15/12</div></div>
+  <div class="gl" style="padding:12px;display:flex;align-items:center;gap:10px"><div class="av" style="background:#F97316">1</div><div style="flex:1"><div style="font-size:14px">Xe 1 · Anh Hùng</div><div class="m">Trưởng đoàn · 4 người</div></div><i class="ti ti-chevron-right m"></i></div>
+  <div class="gl" style="padding:12px;display:flex;align-items:center;gap:10px;border:2px solid #3B82F6"><div class="av" style="background:#3B82F6">2</div><div style="flex:1"><div style="font-size:14px">Xe 2 · Chị Lan</div><div class="m">3 người</div></div><i class="ti ti-circle-check" style="color:#3B82F6;font-size:22px"></i></div>
+  <div class="gl" style="padding:12px;display:flex;align-items:center;gap:10px"><div class="av" style="background:#10B981">3</div><div style="flex:1"><div style="font-size:14px">Xe 3 · Anh Nam</div><div class="m">4 người</div></div><i class="ti ti-chevron-right m"></i></div>
+  <div class="gl" style="padding:12px;display:flex;gap:10px;align-items:flex-start"><i class="ti ti-brand-telegram" style="font-size:24px;color:#38BDF8"></i><div><div style="font-size:14px">Bước cuối: bật vị trí trên Telegram</div><div class="m" style="margin-top:2px">Vị trí sẽ tự gửi kể cả khi tắt màn hình.</div></div></div>
+  <div style="margin-top:auto" class="cta"><i class="ti ti-map-pin-share"></i>Bật chia sẻ vị trí</div>
+</div></div>
+
+<!-- B2 -->
+<div class="col"><div class="cap">B2. Bản đồ chính</div>
+<div class="p">
+  <div id="m2" class="map"></div>
+  <div class="ov" style="padding:12px 10px;display:flex;flex-direction:column;gap:8px">
+    <div class="gl" style="padding:9px 10px;display:flex;align-items:center;gap:8px"><i class="ti ti-route" style="font-size:20px;color:#3B82F6"></i><div style="flex:1"><div style="font-size:14px;font-weight:600">Đoàn xe Đà Lạt</div><div class="m">Tới điểm hẹn · <span id="etaP">…</span></div></div><span class="pill ok"><i class="ti ti-circle-check"></i>3/3</span></div>
+    <div class="gl" style="padding:14px 10px 8px;display:flex;align-items:center;gap:4px;font-size:11px">
+      <div class="av" style="background:#F97316;width:24px;height:24px;border-radius:8px;font-size:11px">1</div>
+      <div style="flex:2;height:3px;background:var(--line);position:relative"><span id="d12" class="m" style="position:absolute;top:-15px;left:50%;transform:translateX(-50%);white-space:nowrap">…</span></div>
+      <div class="av" style="background:#3B82F6;width:24px;height:24px;border-radius:8px;font-size:11px;outline:2px solid var(--tx)">2</div>
+      <div style="flex:3;height:3px;background:#F59E0B;position:relative"><span id="d23" style="position:absolute;top:-15px;left:50%;transform:translateX(-50%);color:#F59E0B;white-space:nowrap">…</span></div>
+      <div class="av" style="background:#10B981;width:24px;height:24px;border-radius:8px;font-size:11px">3</div>
+    </div>
+  </div>
+  <div class="ov" style="position:absolute;right:10px;top:250px;display:flex;flex-direction:column;gap:8px">
+    <div class="fab" id="fitAll" title="Xem cả đoàn"><i class="ti ti-arrows-maximize"></i></div>
+    <div class="fab" id="fitMe" title="Về xe tôi"><i class="ti ti-current-location"></i></div>
+    <div class="fab" style="background:#3B82F6;border-color:#3B82F6;color:#fff" title="Báo hiệu nhanh"><i class="ti ti-bolt"></i></div>
+  </div>
+  <div class="ov sheet">
+    <div class="grab"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div class="gl" style="padding:9px"><div style="display:flex;align-items:center;gap:6px"><div class="av" style="background:#F97316;width:24px;height:24px;border-radius:8px;font-size:11px">1</div><span>A.Hùng</span></div><div id="c1" style="font-size:19px;font-weight:600;margin-top:4px">…</div><div class="m"><i class="ti ti-gauge"></i> 62 km/h · dẫn đầu</div></div>
+      <div class="gl" style="padding:9px;border-color:#B45309"><div style="display:flex;align-items:center;gap:6px"><div class="av" style="background:#10B981;width:24px;height:24px;border-radius:8px;font-size:11px">3</div><span>A.Nam</span></div><div id="c3" style="font-size:19px;font-weight:600;margin-top:4px">…</div><div style="color:#F59E0B;font-size:11px"><i class="ti ti-player-pause"></i> Dừng 6 phút</div></div>
+    </div>
+  </div>
+</div></div>
+
+<!-- B3 -->
+<div class="col"><div class="cap">B3. Bấm vào xe 3 → đường đi tới xe đó</div>
+<div class="p">
+  <div id="m3" class="map" style="bottom:330px"></div>
+  <div class="ov sheet" style="position:absolute;left:0;right:0;bottom:0;height:350px">
+    <div class="grab"></div>
+    <div style="display:flex;align-items:center;gap:10px"><div class="av" style="background:#10B981;width:42px;height:42px;border-radius:13px;font-size:16px">3</div><div style="flex:1"><div style="font-size:16px;font-weight:600">Xe 3 · Anh Nam</div><div class="m"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#34D399;margin-right:4px"></span>Online · cập nhật 10 giây trước</div></div><div class="fab" title="Gọi điện"><i class="ti ti-phone"></i></div></div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">
+      <div class="gl" style="padding:9px;text-align:center"><div id="r3d" style="font-size:17px;font-weight:600">…</div><div class="m">Khoảng cách</div></div>
+      <div class="gl" style="padding:9px;text-align:center"><div id="r3t" style="font-size:17px;font-weight:600">…</div><div class="m">Tới nơi</div></div>
+      <div class="gl" style="padding:9px;text-align:center"><div style="font-size:17px;font-weight:600;color:#F59E0B">0</div><div class="m">km/h</div></div>
+    </div>
+    <div class="warn" style="border-radius:12px;padding:9px 10px;display:flex;gap:6px;align-items:center"><i class="ti ti-gas-station"></i>Đang đổ xăng · dừng 6 phút</div>
+    <div class="cta"><i class="ti ti-navigation"></i>Dẫn đường bằng Google Maps</div>
+    <div class="sec"><i class="ti ti-eye"></i>Bám theo xe này</div>
+  </div>
+</div></div>
+
+<!-- B4 -->
+<div class="col"><div class="cap">B4. Báo hiệu nhanh (bấm nút tia sét)</div>
+<div class="p">
+  <div id="m4" class="map"></div><div class="dim"></div>
+  <div class="ov" style="padding:12px 10px"><div class="warn" style="border-radius:14px;padding:11px;display:flex;gap:10px;align-items:center"><i class="ti ti-alert-triangle" style="font-size:22px"></i><div style="flex:1"><div style="font-size:13px;font-weight:600">Xe 3 tụt lại phía sau</div><div style="font-size:11px;opacity:.85">Vừa xong · đã báo vào nhóm Telegram</div></div><i class="ti ti-x"></i></div></div>
+  <div class="ov sheet">
+    <div class="grab"></div>
+    <div style="font-size:16px;font-weight:600">Báo cho cả đoàn</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div class="gl" style="padding:14px 10px;display:flex;flex-direction:column;align-items:center;gap:6px"><div style="width:46px;height:46px;border-radius:14px;background:rgba(59,130,246,.15);display:flex;align-items:center;justify-content:center"><i class="ti ti-gas-station" style="font-size:24px;color:#3B82F6"></i></div><span style="font-size:13px">Đổ xăng</span></div>
+      <div class="gl" style="padding:14px 10px;display:flex;flex-direction:column;align-items:center;gap:6px"><div style="width:46px;height:46px;border-radius:14px;background:rgba(245,158,11,.15);display:flex;align-items:center;justify-content:center"><i class="ti ti-coffee" style="font-size:24px;color:#F59E0B"></i></div><span style="font-size:13px">Cần nghỉ</span></div>
+      <div class="gl" style="padding:14px 10px;display:flex;flex-direction:column;align-items:center;gap:6px"><div style="width:46px;height:46px;border-radius:14px;background:rgba(239,68,68,.15);display:flex;align-items:center;justify-content:center"><i class="ti ti-traffic-lights" style="font-size:24px;color:#EF4444"></i></div><span style="font-size:13px">Kẹt xe</span></div>
+      <div class="gl" style="padding:14px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;border:2px solid #10B981"><div style="width:46px;height:46px;border-radius:14px;background:rgba(16,185,129,.15);display:flex;align-items:center;justify-content:center"><i class="ti ti-flag" style="font-size:24px;color:#10B981"></i></div><span style="font-size:13px">Đã tới nơi</span></div>
+    </div>
+    <div class="ok" style="border-radius:12px;padding:10px;display:flex;gap:8px;align-items:center"><i class="ti ti-circle-check" style="font-size:18px"></i>Đã gửi "Đã tới nơi" tới cả đoàn</div>
+    <div class="sec"><i class="ti ti-map-pin-plus"></i>Đặt điểm hẹn tại đây</div>
+  </div>
+</div></div>
+
+</div>
+<script>
+const STYLES={dark:'https://tiles.openfreemap.org/styles/dark',light:'https://tiles.openfreemap.org/styles/liberty'};
+let mode='dark';
+// Đoạn QL20 qua Bảo Lộc (Sài Gòn → Đà Lạt): xe 3 phía sau, xe 1 dẫn đầu
+const A=[107.735,11.505], B=[107.905,11.575];
+const fmt=k=>k.toFixed(1).replace('.',',')+' km';
+function hav(a,b){const R=6371,t=Math.PI/180,dl=(b[1]-a[1])*t,dg=(b[0]-a[0])*t;const x=Math.sin(dl/2)**2+Math.cos(a[1]*t)*Math.cos(b[1]*t)*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(x));}
+function cum(c){const d=[0];for(let i=1;i<c.length;i++)d.push(d[i-1]+hav(c[i-1],c[i]));return d;}
+function at(c,d,km){let i=d.findIndex(x=>x>=km);if(i<0)i=c.length-1;return i;}
+
+function carEl(n,color,label,opt={}){const e=document.createElement('div');e.className='car'+(opt.me?' me':'');
+  e.innerHTML=(opt.tag?`<span class="tag">${opt.tag}</span>`:'')+`<div class="dot" style="background:${color}">${n}</div><span class="lb">${label}</span>`;return e;}
+function pinEl(){const e=document.createElement('div');e.className='pin';e.textContent='P';return e;}
+
+async function getRoute(){
+  try{const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${A.join(',')};${B.join(',')}?overview=full&geometries=geojson`);
+    const j=await r.json();return j.routes[0].geometry.coordinates;}
+  catch(e){const c=[];for(let i=0;i<=50;i++)c.push([A[0]+(B[0]-A[0])*i/50,A[1]+(B[1]-A[1])*i/50]);return c;}
+}
+
+function mk(id,center,zoom){return new maplibregl.Map({container:id,style:STYLES[mode],center,zoom,attributionControl:{compact:true}});}
+
+(async()=>{
+  const c=await getRoute(), d=cum(c), L=d[d.length-1];
+  const i3=0, i2=at(c,d,L*0.45), i1=c.length-1, iP=at(c,d,L*0.8);
+  const p3=c[i3],p2=c[i2],p1=c[i1],pP=c[iP];
+  const d23=d[i2]-d[i3], d12=d[i1]-d[i2], d2P=d[iP]-d[i2];
+  document.getElementById('d12').textContent=fmt(d12);
+  document.getElementById('d23').textContent=fmt(d23);
+  document.getElementById('c1').textContent=fmt(d12);
+  document.getElementById('c3').textContent=fmt(d23);
+  document.getElementById('r3d').textContent=fmt(d23);
+  document.getElementById('r3t').textContent='~'+Math.round(d23/45*60)+' ph';
+  document.getElementById('etaP').textContent=fmt(d2P)+' · ~'+Math.round(d2P/50*60)+' ph';
+
+  const routeAll={type:'Feature',geometry:{type:'LineString',coordinates:c}};
+  const route23={type:'Feature',geometry:{type:'LineString',coordinates:c.slice(i3,i2+1)}};
+  const bounds=ls=>ls.reduce((b,p)=>b.extend(p),new maplibregl.LngLatBounds(ls[0],ls[0]));
+
+  const m2=mk('m2',p2,11), m3=mk('m3',p2,11), m4=mk('m4',p2,13);
+  const maps=[m2,m3,m4];
+  function layers(){
+    if(!m2.getSource('r')){m2.addSource('r',{type:'geojson',data:routeAll});
+      m2.addLayer({id:'r-casing',type:'line',source:'r',paint:{'line-color':'#1D4ED8','line-width':9,'line-opacity':.35},layout:{'line-cap':'round','line-join':'round'}});
+      m2.addLayer({id:'r',type:'line',source:'r',paint:{'line-color':'#60A5FA','line-width':4},layout:{'line-cap':'round','line-join':'round'}});}
+    if(!m3.getSource('r')){m3.addSource('r',{type:'geojson',data:route23});
+      m3.addLayer({id:'r-casing',type:'line',source:'r',paint:{'line-color':'#065F46','line-width':10,'line-opacity':.5},layout:{'line-cap':'round','line-join':'round'}});
+      m3.addLayer({id:'r',type:'line',source:'r',paint:{'line-color':'#10B981','line-width':5},layout:{'line-cap':'round','line-join':'round'}});}
+  }
+  maps.forEach(m=>m.on('style.load',layers));
+
+  new maplibregl.Marker({element:carEl(1,'#F97316','Xe 1 · A.Hùng')}).setLngLat(p1).addTo(m2);
+  new maplibregl.Marker({element:carEl(2,'#3B82F6','Xe 2 · Bạn',{me:true})}).setLngLat(p2).addTo(m2);
+  new maplibregl.Marker({element:carEl(3,'#10B981','Xe 3 · A.Nam',{tag:'Dừng 6 ph'})}).setLngLat(p3).addTo(m2);
+  new maplibregl.Marker({element:pinEl()}).setLngLat(pP).addTo(m2);
+  new maplibregl.Marker({element:carEl(2,'#3B82F6','Bạn',{me:true})}).setLngLat(p2).addTo(m3);
+  new maplibregl.Marker({element:carEl(3,'#10B981','Xe 3')}).setLngLat(p3).addTo(m3);
+  new maplibregl.Marker({element:carEl(2,'#3B82F6','Bạn',{me:true})}).setLngLat(p2).addTo(m4);
+
+  const fitAll=()=>m2.fitBounds(bounds(c),{padding:{top:150,bottom:170,left:40,right:70},duration:600});
+  m2.on('load',fitAll);
+  m3.on('load',()=>m3.fitBounds(bounds(c.slice(i3,i2+1)),{padding:50,duration:0}));
+  document.getElementById('fitAll').onclick=fitAll;
+  document.getElementById('fitMe').onclick=()=>m2.flyTo({center:p2,zoom:14});
+
+  function setMode(md){mode=md;document.body.classList.toggle('light',md==='light');
+    document.getElementById('bDark').classList.toggle('on',md==='dark');
+    document.getElementById('bLight').classList.toggle('on',md==='light');
+    maps.forEach(m=>m.setStyle(STYLES[md]));}
+  document.getElementById('bDark').onclick=()=>setMode('dark');
+  document.getElementById('bLight').onclick=()=>setMode('light');
+})();
+</script>
+</body>
+</html>

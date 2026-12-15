@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phác thảo Trekking Offline · Đơn giản &amp; Không Login</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#E2E8F0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#0F172A}
+header{display:flex;align-items:center;gap:12px;padding:14px 20px;flex-wrap:wrap;background:#fff;border-bottom:1px solid #CBD5E1}
+header h1{font-size:16px;font-weight:700;margin:0;flex:1}
+header .sub{font-size:12px;color:#475569;margin-top:2px}
+.tg{display:flex;background:#F1F5F9;border:1px solid #CBD5E1;border-radius:8px;padding:3px;gap:3px}
+.tg button{border:0;background:transparent;padding:6px 12px;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;color:#475569}
+.tg button.on{background:#0F172A;color:#fff}
+.wrap{display:flex;flex-wrap:wrap;gap:20px;padding:20px;justify-content:center}
+.col{display:flex;flex-direction:column;gap:8px;align-items:center}
+.cap{font-size:13px;font-weight:600;color:#334155}
+
+/* Khung điện thoại tối giản, tương phản cao */
+.p{
+  width:340px;height:720px;border-radius:28px;border:6px solid #0F172A;
+  position:relative;overflow:hidden;font-size:13px;display:flex;flex-direction:column;
+  --bg:#0B111A;--card:#131C2B;--line:#263348;--tx:#F8FAFC;--mu:#94A3B8;--soft:#1E293B;
+  --ok:#10B981;--warn:#F59E0B;--err:#EF4444;--acc:#3B82F6;
+  background:var(--bg);color:var(--tx)
+}
+body.light .p{
+  --bg:#FFFFFF;--card:#F8FAFC;--line:#CBD5E1;--tx:#0F172A;--mu:#475569;--soft:#E2E8F0;
+}
+
+.map{position:absolute;inset:0;background:#1A2433}
+body.light .map{background:#E8EFE6}
+.ov{position:relative;z-index:2}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px}
+.m{color:var(--mu);font-size:11px}
+.row{display:flex;align-items:center;gap:8px}
+.btn{
+  border:1px solid transparent;border-radius:10px;min-height:46px;padding:0 12px;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  font-size:14px;font-weight:700;cursor:pointer;width:100%;font-family:inherit
+}
+.btn-pri{background:var(--acc);color:#fff}
+.btn-sec{background:var(--soft);color:var(--tx);border-color:var(--line)}
+.btn-sos{background:#DC2626;color:#fff;min-height:68px;flex-direction:column;gap:2px;font-size:15px}
+.btn-sos.sent{background:#991B1B;border:2px solid #FCA5A5}
+.pill{display:inline-flex;align-items:center;gap:4px;border-radius:6px;padding:3px 7px;font-size:11px;font-weight:700}
+.p-ok{background:rgba(16,185,129,.16);color:#10B981;border:1px solid rgba(16,185,129,.35)}
+.p-warn{background:rgba(245,158,11,.18);color:#F59E0B;border:1px solid rgba(245,158,11,.4)}
+.p-err{background:rgba(239,68,68,.2);color:#EF4444;border:1px solid rgba(239,68,68,.45)}
+body.light .p-ok{color:#047857;background:#D1FAE5}
+body.light .p-warn{color:#92400E;background:#FEF3C7}
+body.light .p-err{color:#B91C1C;background:#FEE2E2}
+
+/* Form / T1 */
+.inp{
+  width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--line);
+  border-radius:8px;padding:10px 12px;font-size:14px;font-weight:600;outline:none
+}
+.role-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.role-btn{
+  background:var(--card);border:1px solid var(--line);color:var(--mu);
+  border-radius:8px;padding:9px 4px;text-align:center;font-size:12px;font-weight:600;cursor:pointer
+}
+.role-btn.on{background:var(--acc);border-color:var(--acc);color:#fff}
+
+/* Thanh nối 16 điểm (T2) */
+.chain-wrap{display:flex;align-items:center;padding:12px 2px 2px;gap:0}
+.c-node{
+  width:14px;height:14px;border-radius:4px;font-size:9px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;flex:none;color:#fff;background:#475569
+}
+.c-node.lead{background:#EA580C;width:18px;height:18px}
+.c-node.me{background:#2563EB;width:18px;height:18px;outline:2px solid #fff}
+.c-node.warn{background:#D97706;width:18px;height:18px}
+.c-node.sos{background:#DC2626;width:18px;height:18px}
+.c-node.sweep{background:#059669;width:18px;height:18px}
+.c-edge{flex:1;height:3px;background:var(--line);min-width:2px;position:relative}
+.c-edge.gap{flex:3;background:#F59E0B;height:4px}
+.c-edge.gap span{
+  position:absolute;top:-13px;left:50%;transform:translateX(-50%);
+  font-size:9px;font-weight:700;color:#F59E0B;white-space:nowrap
+}
+body.light .c-edge.gap span{color:#B45309}
+
+/* Map markers */
+.mk{
+  width:20px;height:20px;border-radius:6px;border:2px solid #fff;color:#fff;
+  font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 1px 4px rgba(0,0,0,.45);cursor:pointer
+}
+.mk.lead{width:24px;height:24px;background:#EA580C}
+.mk.me{width:24px;height:24px;background:#2563EB;outline:4px solid rgba(37,99,235,.35)}
+.mk.warn{width:24px;height:24px;background:#D97706}
+.mk.sos{width:26px;height:26px;background:#DC2626;outline:4px solid rgba(220,38,38,.4)}
+.mk.sweep{width:24px;height:24px;background:#059669}
+.mk.mem{background:#475569}
+
+.fab{
+  width:42px;height:42px;border-radius:10px;background:var(--card);border:1px solid var(--line);
+  color:var(--tx);display:flex;align-items:center;justify-content:center;font-size:19px;cursor:pointer
+}
+.fab-sos{background:#DC2626;border-color:#DC2626;color:#fff;font-size:12px;font-weight:800;width:46px;height:46px}
+
+.sheet{
+  margin-top:auto;background:var(--bg);border-top:2px solid var(--line);
+  padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px
+}
+
+/* Danh sách 16 người overlay trong T2 */
+.list-ov{
+  position:absolute;inset:94px 10px 10px 10px;z-index:5;background:var(--bg);
+  border:1px solid var(--line);border-radius:12px;display:none;flex-direction:column;overflow:hidden
+}
+.list-ov.open{display:flex}
+.list-body{overflow-y:auto;flex:1;padding:6px 10px;display:flex;flex-direction:column;gap:6px}
+.m-row{
+  display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:8px;
+  background:var(--card);border:1px solid var(--line);font-size:12px
+}
+
+/* T3 quick alert cards */
+.sig-btn{
+  background:var(--card);border:1px solid var(--line);border-radius:10px;
+  padding:11px 12px;display:flex;align-items:center;gap:12px;cursor:pointer;text-align:left;color:var(--tx);width:100%
+}
+.sig-btn.active{border:2px solid var(--warn);background:rgba(245,158,11,.1)}
+.sig-ico{
+  width:38px;height:38px;border-radius:8px;display:flex;align-items:center;justify-content:center;
+  font-size:20px;flex:none
+}
+
+/* T4 compass */
+.compass{
+  width:64px;height:64px;border-radius:50%;border:2px solid var(--line);background:var(--card);
+  display:flex;align-items:center;justify-content:center;flex:none;position:relative
+}
+.compass i{font-size:32px;color:#EF4444;transform:rotate(217deg)}
+.compass span{position:absolute;top:2px;font-size:8px;font-weight:700;color:var(--mu)}
+.stat3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.stat-box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 6px;text-align:center}
+.stat-v{font-size:17px;font-weight:800}
+
+.maplibregl-ctrl-attrib{display:none}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Phác thảo Giao diện Trekking Offline (16 người · Tối giản · Không Login)</h1>
+    <div class="sub">Xác thực bằng ID máy cục bộ · Nối điểm đội hình theo track · Cảnh báo tới Người gần nhất &amp; Leader · Tương tác được trên các nút</div>
+  </div>
+  <div class="tg">
+    <button id="bDark" class="on">Tiết kiệm pin (Tối)</button>
+    <button id="bLight">Ngoài nắng (Sáng)</button>
+  </div>
+</header>
+
+<div class="wrap">
+
+<!-- T1: VÀO ĐOÀN KHÔNG LOGIN -->
+<div class="col">
+  <div class="cap">T1. Vào đoàn (Xác thực theo máy, không Login)</div>
+  <div class="p" style="padding:14px;gap:12px">
+    <div class="card row" style="padding:8px 10px;justify-content:space-between">
+      <div class="row" style="gap:6px">
+        <i class="ti ti-device-mobile" style="font-size:16px;color:var(--acc)"></i>
+        <div>
+          <div style="font-size:12px;font-weight:700">ID máy: #M-7A29</div>
+          <div class="m">Xác thực cục bộ · Không cần tài khoản</div>
+        </div>
+      </div>
+      <span class="pill p-ok">Offline OK</span>
+    </div>
+
+    <div>
+      <div style="font-size:18px;font-weight:800">Chuẩn bị vào rừng</div>
+      <div class="m" style="margin-top:2px">Thiết lập 1 lần trước khi mất sóng</div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <label class="m" style="font-weight:700">TÊN HIỂN THỊ (NGẮN GỌN)</label>
+      <input class="inp" id="nameInp" value="Tuấn (áo xanh)">
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <label class="m" style="font-weight:700">VAI TRÒ TRONG ĐOÀN</label>
+      <div class="role-grid" id="roleGrid">
+        <div class="role-btn on" data-r="Thành viên">Thành viên</div>
+        <div class="role-btn" data-r="Chốt đoàn">Chốt đoàn</div>
+        <div class="role-btn" data-r="Leader">Trưởng đoàn</div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:2px">
+      <button class="btn btn-pri" id="btnQrJoin"><i class="ti ti-qrcode"></i> Quét QR từ máy Leader</button>
+      <div class="m" style="text-align:center" id="joinStatus">Quét QR để nhận Mã đoàn + Track GPX + Bản đồ vùng</div>
+      <button class="btn btn-sec" id="btnJoinCode"><i class="ti ti-key"></i> Nhập mã đoàn: TN-1412</button>
+    </div>
+
+    <div class="card" style="margin-top:auto;padding:10px;display:flex;flex-direction:column;gap:7px">
+      <div class="m" style="font-weight:700">KIỂM TRA SẴN SÀNG OFFLINE</div>
+      <div class="row" style="justify-content:space-between;font-size:12px">
+        <span><i class="ti ti-satellite"></i> GPS thiết bị</span>
+        <span class="p-ok pill">Sẵn sàng (±6m)</span>
+      </div>
+      <div class="row" style="justify-content:space-between;font-size:12px">
+        <span><i class="ti ti-map"></i> Bản đồ Tà Năng</span>
+        <span class="p-ok pill">Đã tải (48 MB)</span>
+      </div>
+      <div class="row" style="justify-content:space-between;font-size:12px">
+        <span><i class="ti ti-antenna"></i> Truyền tin Mesh</span>
+        <span class="p-ok pill">LoRa + BLE bật</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- T2: BẢN ĐỒ & ĐỘI HÌNH 16 NGƯỜI -->
+<div class="col">
+  <div class="cap">T2. Bản đồ &amp; Nối điểm 16 người (Bấm DS để xem hết)</div>
+  <div class="p">
+    <div id="m2" class="map"></div>
+
+    <!-- Top header + thanh nối 16 người -->
+    <div class="ov" style="padding:10px 10px 0;display:flex;flex-direction:column;gap:6px">
+      <div class="card row" style="padding:7px 9px;justify-content:space-between">
+        <div>
+          <div style="font-size:13px;font-weight:800">Tà Năng · 16/16 kết nối</div>
+          <div class="m">Offline Mesh · Dài 460m · +320m cao</div>
+        </div>
+        <button id="btnList" style="border:1px solid var(--line);background:var(--soft);color:var(--tx);border-radius:7px;padding:5px 8px;font-size:11px;font-weight:700;cursor:pointer">
+          <i class="ti ti-list"></i> DS (16)
+        </button>
+      </div>
+
+      <!-- Thanh nối tuyến tính từ Leader (1) -> Chốt (16) -->
+      <div class="card" style="padding:6px 8px 7px">
+        <div class="chain-wrap" id="chainBar"></div>
+        <div class="row" style="justify-content:space-between;margin-top:4px;font-size:10px;color:var(--mu)">
+          <span>1: Leader Hùng</span>
+          <span style="color:#F59E0B;font-weight:700">Hở 165m (11↔12)</span>
+          <span>16: Chốt Nam</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Panel danh sách 16 người (ẩn/hiện khi bấm nút DS) -->
+    <div class="list-ov" id="listOv">
+      <div class="row" style="padding:8px 10px;border-bottom:1px solid var(--line);justify-content:space-between">
+        <strong style="font-size:13px">Đội hình 16 thành viên (Đầu → Cuối)</strong>
+        <button id="btnCloseList" style="border:0;background:transparent;color:var(--tx);font-size:18px;cursor:pointer"><i class="ti ti-x"></i></button>
+      </div>
+      <div class="list-body" id="listBody"></div>
+    </div>
+
+    <!-- Phím thao tác nhanh bên phải -->
+    <div class="ov" style="position:absolute;right:10px;top:245px;display:flex;flex-direction:column;gap:8px;align-items:center">
+      <div class="fab" id="fitAll" title="Xem cả 16 người"><i class="ti ti-arrows-maximize"></i></div>
+      <div class="fab" id="fitMe" title="Về vị trí tôi"><i class="ti ti-current-location"></i></div>
+      <div class="fab fab-sos" id="fabSos" title="Phát cảnh báo">SOS</div>
+    </div>
+
+    <!-- Bottom bar tối giản -->
+    <div class="ov sheet">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+        <div class="card" style="padding:7px 9px">
+          <div class="m">Khoảng cách tới Leader</div>
+          <div style="font-size:16px;font-weight:800;margin-top:2px">185 m <span class="m">(-45m cao)</span></div>
+        </div>
+        <div class="card" style="padding:7px 9px">
+          <div class="m">Người gần bạn nhất</div>
+          <div style="font-size:16px;font-weight:800;margin-top:2px">#7 Linh · 28 m</div>
+        </div>
+      </div>
+      <div class="p-warn pill" style="padding:7px 9px;justify-content:space-between;width:100%">
+        <span><i class="ti ti-alert-triangle"></i> #12 Lan dừng 7 phút · Tụt 165m</span>
+        <span id="btnFocusWarn" style="text-decoration:underline;cursor:pointer">Xem</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- T3: PHÁT CẢNH BÁO & SOS -->
+<div class="col">
+  <div class="cap">T3. Phát cảnh báo (Tới Người gần nhất &amp; Leader)</div>
+  <div class="p" style="padding:14px;gap:10px">
+    <div class="row" style="justify-content:space-between">
+      <div>
+        <div style="font-size:17px;font-weight:800">Phát cảnh báo</div>
+        <div class="m">Tự gửi tới người gần bạn nhất &amp; Leader</div>
+      </div>
+      <span class="pill p-ok">Mesh 100%</span>
+    </div>
+
+    <button class="btn btn-sos" id="btnSosHold">
+      <span><i class="ti ti-sos"></i> BẤM / GIỮ SOS KHẨN CẤP</span>
+      <span style="font-size:11px;font-weight:500;opacity:.9" id="sosSub">Chấn thương, ngã, cần cứu hộ ngay</span>
+    </button>
+
+    <div style="display:flex;flex-direction:column;gap:7px">
+      <button class="sig-btn active" data-sig="Cần hỗ trợ / Đuối sức">
+        <div class="sig-ico" style="background:rgba(245,158,11,.18);color:#F59E0B"><i class="ti ti-heart-broken"></i></div>
+        <div style="flex:1">
+          <div style="font-weight:700">Cần hỗ trợ / Đuối sức</div>
+          <div class="m">Báo người gần nhất quay lại + Leader biết</div>
+        </div>
+        <i class="ti ti-check" style="color:#F59E0B"></i>
+      </button>
+
+      <button class="sig-btn" data-sig="Lạc dấu / Mất đường mòn">
+        <div class="sig-ico" style="background:rgba(239,68,68,.15);color:#EF4444"><i class="ti ti-compass-off"></i></div>
+        <div style="flex:1">
+          <div style="font-weight:700">Lạc dấu / Mất đường mòn</div>
+          <div class="m">Gửi tọa độ GPS hiện tại để dẫn về track</div>
+        </div>
+      </button>
+
+      <button class="sig-btn" data-sig="Cảnh báo đường nguy hiểm">
+        <div class="sig-ico" style="background:rgba(59,130,246,.16);color:#3B82F6"><i class="ti ti-alert-octagon"></i></div>
+        <div style="flex:1">
+          <div style="font-weight:700">Đánh dấu nguy hiểm tại đây</div>
+          <div class="m">Ghim sạt lở, ong, vắt, suối xiết lên bản đồ</div>
+        </div>
+      </button>
+    </div>
+
+    <!-- Hộp xác nhận gửi: cực quan trọng khi offline -->
+    <div class="card" style="padding:10px;display:flex;flex-direction:column;gap:6px;border-color:#10B981">
+      <div class="row" style="color:#10B981;font-weight:700;font-size:12px" id="sendAck">
+        <i class="ti ti-circle-check" style="font-size:16px"></i>
+        <span>Đã gửi "Cần hỗ trợ / Đuối sức" (2s trước)</span>
+      </div>
+      <div style="font-size:12px;line-height:1.45">
+        • Người gần nhất đã nhận: <strong>#11 Nam (cách 165 m)</strong><br>
+        • Leader đã nhận: <strong>#1 Hùng (cách 420 m)</strong>
+      </div>
+    </div>
+
+    <button class="btn btn-sec" id="btnRestPin" style="margin-top:auto"><i class="ti ti-map-pin-plus"></i> Ghim điểm dừng nghỉ tại đây</button>
+  </div>
+</div>
+
+<!-- T4: MÀN HÌNH ĐI HỖ TRỢ (CHO NGƯỜI GẦN NHẤT & LEADER) -->
+<div class="col">
+  <div class="cap">T4. Dẫn đường tới người cần giúp (Offline)</div>
+  <div class="p">
+    <div id="m4" class="map" style="bottom:325px"></div>
+
+    <div class="ov" style="padding:10px">
+      <div style="background:#991B1B;color:#fff;border:1px solid #FCA5A5;border-radius:10px;padding:8px 10px" class="row">
+        <i class="ti ti-bell-ringing" style="font-size:20px"></i>
+        <div style="flex:1">
+          <div style="font-size:13px;font-weight:800">CẦN HỖ TRỢ · #12 Lan</div>
+          <div style="font-size:11px;opacity:.92">Bạn (#11 Nam) ở gần Lan nhất</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ov sheet" style="position:absolute;left:0;right:0;bottom:0;height:335px">
+      <div class="row" style="gap:12px">
+        <div class="compass">
+          <span>B</span>
+          <i class="ti ti-arrow-narrow-up"></i>
+        </div>
+        <div style="flex:1">
+          <div class="m">LA BÀN OFFLINE (KHÔNG CẦN MẠNG)</div>
+          <div style="font-size:16px;font-weight:800;margin-top:2px">Đi hướng Tây Nam (217°)</div>
+          <div class="m" style="margin-top:2px">Cập nhật: 12 giây trước · Pin Lan: 41%</div>
+        </div>
+      </div>
+
+      <div class="stat3">
+        <div class="stat-box">
+          <div class="stat-v">165 m</div>
+          <div class="m">Khoảng cách</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-v" style="color:#F59E0B">+18 m</div>
+          <div class="m">Cao hơn bạn</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-v">420 m</div>
+          <div class="m">Tới Leader</div>
+        </div>
+      </div>
+
+      <div class="card row" style="padding:7px 9px;font-size:12px;justify-content:space-between">
+        <span><i class="ti ti-info-circle"></i> Nội dung: <strong>Đuối sức / Chuột rút</strong></span>
+        <span class="m">1,342 m</span>
+      </div>
+
+      <button class="btn btn-pri" id="btnGoing"><i class="ti ti-walk"></i> Tôi đang tới hỗ trợ Lan</button>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <button class="btn btn-sec" style="min-height:40px;font-size:12px" id="btnPing"><i class="ti ti-volume"></i> Kêu máy Lan</button>
+        <button class="btn btn-sec" style="min-height:40px;font-size:12px" id="btnMet"><i class="ti ti-check"></i> Đã gặp nhau</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<script>
+const STYLES={dark:'https://tiles.openfreemap.org/styles/dark',light:'https://tiles.openfreemap.org/styles/liberty'};
+let mode='dark';
+
+// Giả lập đường mòn rừng Tà Năng ~1.2km với 16 thành viên theo thứ tự đầu -> cuối
+const trail=[
+  [108.5320,11.5760],[108.5316,11.5752],[108.5311,11.5745],[108.5308,11.5737],
+  [108.5304,11.5730],[108.5298,11.5724],[108.5293,11.5718],[108.5289,11.5711],
+  [108.5285,11.5704],[108.5280,11.5698],[108.5276,11.5691],[108.5266,11.5678],
+  [108.5262,11.5671],[108.5257,11.5665],[108.5253,11.5659],[108.5249,11.5653]
+];
+
+const members=[
+  {id:1, name:'Hùng', role:'lead',  elev:1388, gapPrev:0,   bat:82, age:'8s',  status:'Dẫn đoàn'},
+  {id:2, name:'Vy',   role:'mem',   elev:1382, gapPrev:25,  bat:76, age:'10s', status:'Đang đi'},
+  {id:3, name:'Khánh',role:'mem',   elev:1376, gapPrev:22,  bat:90, age:'9s',  status:'Đang đi'},
+  {id:4, name:'Thảo', role:'mem',   elev:1371, gapPrev:18,  bat:68, age:'12s', status:'Đang đi'},
+  {id:5, name:'Đức',  role:'mem',   elev:1365, gapPrev:24,  bat:71, age:'10s', status:'Đang đi'},
+  {id:6, name:'An',   role:'mem',   elev:1359, gapPrev:20,  bat:64, age:'15s', status:'Đang đi'},
+  {id:7, name:'Linh', role:'mem',   elev:1352, gapPrev:21,  bat:79, age:'8s',  status:'Đang đi'},
+  {id:8, name:'Tuấn (Bạn)',role:'me',elev:1346,gapPrev:28,  bat:74, age:'0s',  status:'Đang đi'},
+  {id:9, name:'Bình', role:'mem',   elev:1340, gapPrev:26,  bat:58, age:'14s', status:'Đang đi'},
+  {id:10,name:'Hà',   role:'mem',   elev:1333, gapPrev:24,  bat:63, age:'11s', status:'Đang đi'},
+  {id:11,name:'Nam',  role:'mem',   elev:1324, gapPrev:27,  bat:55, age:'10s', status:'Đang đi'},
+  {id:12,name:'Lan',  role:'warn',  elev:1342, gapPrev:165, bat:41, age:'12s', status:'Dừng 7p · Cần hỗ trợ'},
+  {id:13,name:'Phúc', role:'mem',   elev:1318, gapPrev:29,  bat:67, age:'16s', status:'Đang đi'},
+  {id:14,name:'My',   role:'mem',   elev:1312, gapPrev:22,  bat:60, age:'15s', status:'Đang đi'},
+  {id:15,name:'Sơn',  role:'mem',   elev:1307, gapPrev:24,  bat:70, age:'14s', status:'Đang đi'},
+  {id:16,name:'Đạt',  role:'sweep', elev:1301, gapPrev:25,  bat:88, age:'9s',  status:'Chốt đoàn'}
+];
+
+// Vẽ thanh nối 16 điểm (T2)
+const chainBar=document.getElementById('chainBar');
+members.forEach((m,idx)=>{
+  const n=document.createElement('div');
+  n.className='c-node '+m.role;
+  n.textContent=m.id;
+  n.title=`#${m.id} ${m.name} (${m.status})`;
+  chainBar.appendChild(n);
+  if(idx<members.length-1){
+    const next=members[idx+1];
+    const e=document.createElement('div');
+    const isGap=next.gapPrev>100;
+    e.className='c-edge'+(isGap?' gap':'');
+    if(isGap) e.innerHTML=`<span>${next.gapPrev}m</span>`;
+    chainBar.appendChild(e);
+  }
+});
+
+// Render danh sách 16 thành viên trong T2
+const listBody=document.getElementById('listBody');
+members.forEach(m=>{
+  const row=document.createElement('div');
+  row.className='m-row';
+  if(m.role==='warn') row.style.borderColor='#F59E0B';
+  const badgeColor={lead:'#EA580C',me:'#2563EB',warn:'#D97706',sweep:'#059669',mem:'#475569'}[m.role];
+  row.innerHTML=`
+    <div class="c-node ${m.role}" style="width:22px;height:22px;font-size:11px;background:${badgeColor}">${m.id}</div>
+    <div style="flex:1">
+      <div style="font-weight:700">${m.name} <span class="m">· ${m.elev}m</span></div>
+      <div class="m" style="${m.role==='warn'?'color:#F59E0B;font-weight:700':''}">${m.status}</div>
+    </div>
+    <div style="text-align:right">
+      <div style="font-weight:700">${m.gapPrev?m.gapPrev+'m':'Đầu'}</div>
+      <div class="m">Pin ${m.bat}% · ${m.age}</div>
+    </div>`;
+  listBody.appendChild(row);
+});
+
+// Tương tác UI đơn giản
+document.querySelectorAll('#roleGrid .role-btn').forEach(b=>{
+  b.onclick=()=>{document.querySelectorAll('#roleGrid .role-btn').forEach(x=>x.classList.remove('on'));b.classList.add('on');};
+});
+document.getElementById('btnList').onclick=()=>document.getElementById('listOv').classList.add('open');
+document.getElementById('btnCloseList').onclick=()=>document.getElementById('listOv').classList.remove('open');
+
+const btnSos=document.getElementById('btnSosHold');
+btnSos.onclick=()=>{
+  const sent=btnSos.classList.toggle('sent');
+  document.getElementById('sosSub').textContent=sent?'ĐÃ PHÁT SOS · Đang hú còi & gửi tọa độ':'Chấn thương, ngã, cần cứu hộ ngay';
+  document.getElementById('sendAck').innerHTML=`<i class="ti ti-circle-check" style="font-size:16px"></i><span>${sent?'Đã phát SOS KHẨN CẤP (vừa xong)':'Đã gửi "Cần hỗ trợ / Đuối sức" (2s trước)'}</span>`;
+};
+
+document.querySelectorAll('.sig-btn').forEach(btn=>{
+  btn.onclick=()=>{
+    document.querySelectorAll('.sig-btn').forEach(x=>{x.classList.remove('active');const c=x.querySelector('.ti-check');if(c)c.remove();});
+    btn.classList.add('active');
+    const chk=document.createElement('i');chk.className='ti ti-check';chk.style.color='#F59E0B';btn.appendChild(chk);
+    document.getElementById('sendAck').innerHTML=`<i class="ti ti-circle-check" style="font-size:16px"></i><span>Đã gửi "${btn.dataset.sig}" (vừa xong)</span>`;
+  };
+});
+
+document.getElementById('btnQrJoin').onclick=()=>{
+  const name=(document.getElementById('nameInp').value||'Thành viên').trim();
+  const role=document.querySelector('#roleGrid .role-btn.on')?.dataset.r||'Thành viên';
+  document.getElementById('joinStatus').innerHTML=`<span style="color:#10B981;font-weight:700">✓ Đã quét QR · ${name} (${role}) đã vào đoàn TN-1412</span>`;
+};
+document.getElementById('btnJoinCode').onclick=()=>{
+  const name=(document.getElementById('nameInp').value||'Thành viên').trim();
+  document.getElementById('joinStatus').innerHTML=`<span style="color:#10B981;font-weight:700">✓ Đã vào đoàn TN-1412 · Đang đồng bộ 16 máy</span>`;
+};
+document.getElementById('fabSos').onclick=()=>{
+  btnSos.click();
+  btnSos.scrollIntoView({behavior:'smooth',block:'center'});
+};
+document.getElementById('btnRestPin').onclick=function(){
+  this.innerHTML='<i class="ti ti-check"></i> Đã ghim điểm dừng nghỉ tại tọa độ hiện tại';
+};
+document.getElementById('btnGoing').onclick=function(){
+  this.innerHTML='<i class="ti ti-check"></i> Đã báo cho Lan &amp; Leader: Bạn đang tới';
+  this.classList.remove('btn-pri');this.classList.add('btn-sec');
+};
+document.getElementById('btnPing').onclick=function(){
+  this.innerHTML='<i class="ti ti-volume"></i> Đang kêu bíp máy Lan...';
+};
+document.getElementById('btnMet').onclick=function(){
+  this.innerHTML='<i class="ti ti-circle-check"></i> Đã xác nhận gặp Lan';
+  document.getElementById('btnGoing').innerHTML='<i class="ti ti-shield-check"></i> Hoàn tất hỗ trợ';
+};
+
+// Bản đồ MapLibre (fallback nhẹ nếu mở offline hoàn toàn không tải được thư viện)
+if(typeof maplibregl!=='undefined'){
+  const bounds=ls=>ls.reduce((b,p)=>b.extend(p),new maplibregl.LngLatBounds(ls[0],ls[0]));
+  const m2=new maplibregl.Map({container:'m2',style:STYLES[mode],center:trail[7],zoom:14,attributionControl:false});
+  const m4=new maplibregl.Map({container:'m4',style:STYLES[mode],center:trail[11],zoom:15.5,attributionControl:false});
+
+  const normalLines={
+    type:'FeatureCollection',
+    features:[
+      {type:'Feature',geometry:{type:'LineString',coordinates:trail.slice(0,11)}},
+      {type:'Feature',geometry:{type:'LineString',coordinates:trail.slice(11)}}
+    ]
+  };
+  const gapLine={type:'Feature',geometry:{type:'LineString',coordinates:[trail[10],trail[11]]}};
+  const rescueLine={type:'Feature',geometry:{type:'LineString',coordinates:[trail[10],trail[11]]}};
+
+  function addLayersM2(){
+    if(!m2.getSource('gpx')){
+      m2.addSource('gpx',{type:'geojson',data:{type:'Feature',geometry:{type:'LineString',coordinates:trail}}});
+      m2.addLayer({id:'gpx',type:'line',source:'gpx',paint:{'line-color':'#94A3B8','line-width':6,'line-opacity':.35,'line-dasharray':[2,2]}});
+      m2.addSource('chain',{type:'geojson',data:normalLines});
+      m2.addLayer({id:'chain',type:'line',source:'chain',paint:{'line-color':'#3B82F6','line-width':3}});
+      m2.addSource('gap',{type:'geojson',data:gapLine});
+      m2.addLayer({id:'gap',type:'line',source:'gap',paint:{'line-color':'#F59E0B','line-width':4,'line-dasharray':[1.5,1.5]}});
+    }
+  }
+  function addLayersM4(){
+    if(!m4.getSource('rescue')){
+      m4.addSource('rescue',{type:'geojson',data:rescueLine});
+      m4.addLayer({id:'rescue',type:'line',source:'rescue',paint:{'line-color':'#EF4444','line-width':4,'line-dasharray':[1.5,1.5]}});
+    }
+  }
+  m2.on('style.load',addLayersM2);
+  m4.on('style.load',addLayersM4);
+
+  members.forEach((m,i)=>{
+    const el=document.createElement('div');
+    el.className='mk '+m.role;
+    el.textContent=m.id;
+    el.title=`#${m.id} ${m.name} · ${m.status}`;
+    new maplibregl.Marker({element:el}).setLngLat(trail[i]).addTo(m2);
+  });
+
+  // Markers cho T4: #11 Nam (người tới giúp) và #12 Lan (cần hỗ trợ)
+  [10,11].forEach(idx=>{
+    const m=members[idx];
+    const el=document.createElement('div');
+    el.className='mk '+(idx===11?'sos':'me');
+    el.textContent=m.id;
+    new maplibregl.Marker({element:el}).setLngLat(trail[idx]).addTo(m4);
+  });
+
+  const fitAll=()=>m2.fitBounds(bounds(trail),{padding:{top:155,bottom:135,left:35,right:55},duration:500});
+  m2.on('load',fitAll);
+  m4.on('load',()=>m4.fitBounds(bounds([trail[10],trail[11]]),{padding:{top:75,bottom:45,left:55,right:55},duration:0}));
+
+  document.getElementById('fitAll').onclick=fitAll;
+  document.getElementById('fitMe').onclick=()=>m2.flyTo({center:trail[7],zoom:16});
+  document.getElementById('btnFocusWarn').onclick=()=>m2.flyTo({center:trail[11],zoom:17});
+
+  function setMode(md){
+    mode=md;
+    document.body.classList.toggle('light',md==='light');
+    document.getElementById('bDark').classList.toggle('on',md==='dark');
+    document.getElementById('bLight').classList.toggle('on',md==='light');
+    m2.setStyle(STYLES[md]);
+    m4.setStyle(STYLES[md]);
+  }
+  document.getElementById('bDark').onclick=()=>setMode('dark');
+  document.getElementById('bLight').onclick=()=>setMode('light');
+} else {
+  function setMode(md){
+    document.body.classList.toggle('light',md==='light');
+    document.getElementById('bDark').classList.toggle('on',md==='dark');
+    document.getElementById('bLight').classList.toggle('on',md==='light');
+  }
+  document.getElementById('bDark').onclick=()=>setMode('dark');
+  document.getElementById('bLight').onclick=()=>setMode('light');
+}
+</script>
+</body>
+</html>

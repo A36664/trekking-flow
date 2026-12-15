@@ -1,0 +1,76 @@
+name: Build iOS (unsigned IPA)
+
+# Builds an UNSIGNED .ipa on a cloud Mac. Sign + install it on your own iPhone from Windows
+# with Sideloadly / AltStore using a free Apple ID (app valid 7 days, then re-sideload).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+concurrency:
+  group: build-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+    timeout-minutes: 60
+
+    env:
+      # permission_handler_apple: when plugins are built through Swift Package Manager
+      # (Flutter's default), these macros are read from the environment. The Podfile sets
+      # the same macros for the CocoaPods path. Without them every permission = denied.
+      PERMISSION_LOCATION: "1"
+      PERMISSION_LOCATION_WHENINUSE: "1"
+      PERMISSION_BLUETOOTH: "1"
+      PERMISSION_CAMERA: "1"
+      PERMISSION_NOTIFICATIONS: "1"
+
+    defaults:
+      run:
+        working-directory: app
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter (same version as the Windows dev machine)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.3
+          cache: true
+
+      - name: Show toolchain
+        run: |
+          flutter --version
+          xcodebuild -version
+
+      - name: flutter pub get
+        run: flutter pub get
+
+      - name: flutter analyze
+        run: flutter analyze
+
+      - name: flutter test
+        run: flutter test
+
+      - name: Build iOS app (no code signing)
+        run: flutter build ios --release --no-codesign --build-number=${{ github.run_number }}
+
+      - name: Package unsigned IPA
+        run: |
+          rm -rf Payload ../TrekkingFlow-unsigned.ipa
+          mkdir Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qry ../TrekkingFlow-unsigned.ipa Payload
+          ls -lh ../TrekkingFlow-unsigned.ipa
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TrekkingFlow-unsigned-ipa
+          # upload-artifact paths are relative to the repo root, not to working-directory.
+          path: TrekkingFlow-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
